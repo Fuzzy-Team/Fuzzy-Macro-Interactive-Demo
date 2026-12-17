@@ -21,24 +21,12 @@
   gap: 0.2rem;
 }
 
-.gap-sm {
-  gap: 0.5rem;
-}
-
 .gap-md {
   gap: 1rem;
 }
 
-.gap-lg {
-  gap: 2rem;
-}
-
 .ml-auto {
   margin-left: auto;
-}
-
-.ml-05 {
-  margin-left: 0.5rem;
 }
 
 .w-100 {
@@ -70,7 +58,36 @@
 }
 
 /* New Modern Dark Theme for Fuzzy Macro */
-@import url("https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,100..900;1,100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
+@font-face {
+  font-family: "Poppins";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/Poppins-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Poppins";
+  font-weight: 500;
+  font-display: swap;
+  src: url("../assets/fonts/Poppins-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Poppins";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/Poppins-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Poppins";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/Poppins-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Libre Franklin";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/LibreFranklin-700.woff2") format("woff2");
+}
 
 :root {
   --background: #121212;
@@ -78,9 +95,10 @@
   --surface-hover: #2C2C2C;
   --surface-dim: #141414;
   --primary: #ab8062;
-  /* Default Brown */
   --primary-hover: #cd9975;
   --primary-rgb: 171, 128, 98;
+  /* text and icons drawn on top of --primary */
+  --on-primary: #121212;
   --text-main: #E0E0E0;
   --text-dim: #A0A0A0;
   --border: #333333;
@@ -88,70 +106,114 @@
   --active-img: none;
   --drag-item-bg: #262626;
   --textbox-bg: #2b2b2b;
-  /* Reset filter */
+  /* Config > App Settings > Appearance: the window font, and text size as a multiple (themes.js sets both) */
+  --font-ui: "Poppins", sans-serif;
+  --font-scale: 1;
 }
 
-/* Purple Theme Overrides */
-.theme-purple {
+/* Everything sized in rem follows the Text Size setting */
+html {
+  font-size: calc(16px * var(--font-scale));
+}
+
+/*
+  GUI themes. themes.js sets <html data-theme="id"> from the theme list there.
+  A theme overrides any of the :root tokens above, and can add its own rules
+  under [data-theme="id"] for anything tokens can't express (background art,
+  decorations, one-off component tweaks). Brown is the :root default.
+*/
+
+[data-theme="purple"] {
   --primary: #9d8ec3;
   --primary-hover: #b4a6d6;
   --primary-rgb: 157, 142, 195;
 }
 
-/* Cream/Sunny Theme Overrides (main color: #efda98) */
-.theme-cream {
+[data-theme="cream"] {
   --primary: #efda98;
   --primary-hover: #f4e3b2;
   --primary-rgb: 239, 218, 152;
 }
 
-/* Red Theme Overrides (main color: #840909) */
-.theme-red {
+[data-theme="red"] {
   --primary: #cb4144;
   --primary-hover: #9f1a1a;
   --primary-rgb: 132, 9, 9;
 }
 
-/* Blue Theme Overrides (main color: #3fc1c3) */
-.theme-blue {
+[data-theme="blue"] {
   --primary: #3fc1c3;
   --primary-hover: #3ab0b2;
   --primary-rgb: 63, 193, 195;
 }
 
-/* Commander Theme Overrides (main color: #5ad172) */
-.theme-commander {
+[data-theme="commander"] {
   --primary: #5ad172;
   --primary-hover: #3d9c50;
   --primary-rgb: 50, 190, 78;
 }
 
-/* Basic Black Theme Overrides */
-.theme-basic-black {
+[data-theme="basic-black"] {
   --primary: #ffc800;
   --primary-hover: #ffd640;
   --primary-rgb: 255, 200, 0;
 }
 
-/* Gummy Theme Overrides */
-.theme-gummy {
+[data-theme="gummy"] {
   --primary: #ff00ff;
   --primary-hover: #0ceb4f;
   --primary-rgb: 255, 0, 255;
 }
 
-/* Tadpole Theme Overrides */
-.theme-tadpole {
+[data-theme="tadpole"] {
   --primary: #20bd96;
   --primary-hover: #3e8075;
   --primary-rgb: 32, 189, 150;
 }
 
-/* Gifted Tadpole Theme Overrides */
-.theme-gifted-tadpole {
+[data-theme="gifted-tad"] {
   --primary: #90f0e0;
   --primary-hover: #5ebdad;
   --primary-rgb: 144, 240, 224;
+}
+
+[data-theme="spicy-bee"] {
+  --primary: #cf2013;
+  --primary-hover: #eb1909;
+  --primary-rgb: 207, 32, 19;
+}
+
+/* Beesmas: winter blue with a candy-cane accent and a light snowfall */
+[data-theme="beesmas"] {
+  --background: #0d1f3c;
+  --surface: #15305a;
+  --surface-hover: #1d3c6e;
+  --surface-dim: #0b1a33;
+  --primary: #ff6b6b;
+  --primary-hover: #ff8a8a;
+  --primary-rgb: 255, 107, 107;
+  --on-primary: #0d1f3c;
+  --text-main: #eef4ff;
+  --text-dim: #a8bcdc;
+  --border: #2b4b7c;
+  --drag-item-bg: #183463;
+  --textbox-bg: #1a3765;
+}
+
+[data-theme="beesmas"] body {
+  background-image: url("../assets/themes/snowflakes.svg");
+}
+
+[data-theme="beesmas"] .main-content-container {
+  background-color: transparent;
+}
+
+[data-theme="beesmas"] .app-title::before,
+[data-theme="beesmas"] .app-title::after {
+  content: "\2744\FE0E";
+  color: #dcecff;
+  font-size: 0.8em;
+  margin: 0 0.35em;
 }
 
 body {
@@ -159,11 +221,11 @@ body {
   padding: 0;
   background-color: var(--background);
   color: var(--text-main);
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   height: 100vh;
   overflow: hidden;
   display: flex;
-  font-size: 14px;
+  font-size: 0.875rem;
   animation: pageFadeIn 1.0s ease-out;
 }
 
@@ -195,13 +257,68 @@ select:focus {
   height: 100%;
 }
 
-.sidebar-container {
-  width: 240px;
+/* The navigation is a sidebar, or a bar across the top when top-nav.css is loaded */
+.app-nav {
+  width: 15rem;
   background-color: var(--surface);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  overflow-y: auto;
+}
+
+.app-version {
+  display: block;
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: 0.72rem;
+  color: var(--text-dim);
+}
+
+.run-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding: 1rem;
+}
+
+.run-controls #macro_mode {
+  width: 100%;
+}
+
+.run-controls .purple-button {
+  margin-top: 0;
+  width: 100%;
+  height: 2.5rem;
+  box-sizing: border-box;
+}
+
+/* Sidebar bottom: version, update button and update progress */
+.update-slot {
+  margin-top: auto;
+  padding: 1rem;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+.update-slot .app-version {
+  display: block;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.update-slot .update-progress {
+  position: static;
+  width: 100%;
+  margin-top: 0.6rem;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-size: 0.72rem;
 }
 
 .main-content-container {
@@ -245,6 +362,90 @@ select:focus {
   font-weight: 600;
 }
 
+/* Settings search: the box in the navigation and its floating result list (search.js) */
+.settings-search {
+  padding: 0 1rem 1rem;
+  flex-shrink: 0;
+}
+
+.settings-search input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* the browser's own clear button is blue; Escape and backspace clear the box already */
+.settings-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.settings-search ul {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  max-height: min(24rem, 60vh);
+  overflow-y: auto;
+  background-color: var(--textbox-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.settings-search ul[hidden] {
+  display: none;
+}
+
+.settings-search li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.settings-search li.active {
+  background-color: rgba(var(--primary-rgb), 0.15);
+}
+
+.settings-search-title {
+  font-size: 0.9rem;
+  color: var(--text-main);
+}
+
+.settings-search-place,
+.settings-search-empty {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.settings-search-empty {
+  cursor: default;
+}
+
+/* The row a search result took you to; the outline fades out and the row stays outlined under reduced motion */
+.search-hit {
+  border-radius: 8px;
+  outline: 2px solid var(--primary);
+  outline-offset: 0.4rem;
+  animation: search-hit 2s ease-out;
+}
+
+@keyframes search-hit {
+  from {
+    outline-color: var(--primary);
+    background-color: rgba(var(--primary-rgb), 0.15);
+  }
+  to {
+    outline-color: transparent;
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-hit {
+    animation: none;
+  }
+}
+
 /* Sub-nav bar (tabs inside main content) */
 .sub-nav-bar {
   display: flex;
@@ -260,7 +461,6 @@ select:focus {
 .sub-nav-bar .quests-tab-item,
 .sub-nav-bar .config-tab-item,
 .sub-nav-bar .collect-tab-item,
-.sub-nav-bar .planters-tab-item,
 .sub-nav-bar .tools-tab-item {
   padding: 0.45rem 0.75rem;
   border-radius: 8px;
@@ -278,7 +478,6 @@ select:focus {
 .sub-nav-bar .quests-tab-item:hover,
 .sub-nav-bar .config-tab-item:hover,
 .sub-nav-bar .collect-tab-item:hover,
-.sub-nav-bar .planters-tab-item:hover,
 .sub-nav-bar .tools-tab-item:hover {
   background-color: var(--surface-hover);
   color: var(--text-main);
@@ -291,11 +490,138 @@ select:focus {
 .sub-nav-bar .quests-tab-item.active,
 .sub-nav-bar .config-tab-item.active,
 .sub-nav-bar .collect-tab-item.active,
-.sub-nav-bar .planters-tab-item.active,
 .sub-nav-bar .tools-tab-item.active {
   background: rgba(var(--primary-rgb), 0.12);
   color: var(--primary);
   border-color: rgba(var(--primary-rgb), 0.15);
+}
+
+/* Pages with sub-tabs: the sub-tabs sit in a row above the open panel */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 69.5rem;
+  margin: 0 auto;
+  padding: 2rem;
+  box-sizing: border-box;
+}
+
+/* With the sidebar the open panel is a card around its sections */
+.page > .sub-tab-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  min-width: 0;
+}
+
+.page > .sub-nav-bar {
+  margin-bottom: 0;
+}
+
+.page > #collect-nav,
+.page > #config-nav {
+  margin-bottom: 1rem;
+}
+
+.sub-nav-bar > .sub-nav-action {
+  margin-left: auto;
+}
+
+/* Planters: the slider sits at the top right, the settings below, export and import under them */
+.planters-page > .sub-nav-bar {
+  justify-content: flex-end;
+}
+
+.planters-page > .sub-tab-panel {
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.sub-nav-label {
+  display: none;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.planter-mode {
+  width: 11rem;
+}
+
+.planter-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+#planters_mode {
+  width: 100%;
+  margin: 0;
+}
+
+.planter-mode-labels {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.2rem;
+  font-size: 1.02rem;
+}
+
+/* Gather fields: the + button adds one, the x on a field tab removes it */
+.gather-add-field {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.gather-add-field:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-main);
+}
+
+.gather-tab-item {
+  position: relative;
+}
+
+.can-remove-field .gather-tab-item {
+  padding-right: 1.6rem;
+}
+
+.gather-remove-field {
+  display: none;
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  padding: 0 0.3rem;
+  border-radius: 4px;
+  font-size: 1rem;
+  line-height: 1.2;
+  opacity: 0.6;
+}
+
+.gather-remove-field:hover {
+  opacity: 1;
+  background-color: var(--surface-hover);
+}
+
+.can-remove-field .gather-tab-item:hover .gather-remove-field {
+  display: block;
 }
 
 .boost-hotbar-shell {
@@ -517,14 +843,14 @@ select:focus {
   width: 20px;
   height: 20px;
   object-fit: contain;
-  filter: grayscale(100%);
+  filter: var(--icon-filter, none) grayscale(100%);
   opacity: 0.7;
   transition: all 0.2s;
 }
 
 .sidebar-item:hover img,
 .sidebar-item.active img {
-  filter: none;
+  filter: var(--icon-filter, none);
   opacity: 1;
 }
 
@@ -599,7 +925,7 @@ select:focus {
 /* Components */
 .purple-button {
   background-color: var(--primary);
-  color: #121212;
+  color: var(--on-primary);
   border: none;
   border-radius: 6px;
   padding: 0.6rem 1.2rem;
@@ -620,6 +946,11 @@ select:focus {
 
 .purple-button:active {
   transform: scale(0.98);
+}
+
+.keybind-clear-button {
+  margin-top: 0;
+  padding: 0.5rem 0.8rem;
 }
 
 .purple-button.disabled {
@@ -678,6 +1009,15 @@ select:focus {
 .model-download-content {
   border-top: 1px solid var(--border);
   padding: 0.35rem 1.5rem 1.25rem;
+}
+
+/* sections built inside a collapsible are not boxed again */
+.model-download-content > .standard-container {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0.75rem 0 0;
+  margin-bottom: 0;
 }
 
 .model-download-actions {
@@ -745,10 +1085,18 @@ select:focus {
 }
 
 .update-progress {
-  width: 100%;
-  margin-top: 0.6rem;
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 900;
+  width: 18rem;
+  padding: 0.75rem 0.9rem;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   color: var(--text-dim);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .update-progress-row {
@@ -934,6 +1282,26 @@ select:focus {
   border-color: var(--primary);
 }
 
+.textbox[aria-invalid="true"] {
+  border-color: #cf2013;
+}
+
+/* Custom theme colour picker, beside its hex textbox */
+.color-swatch {
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+.color-swatch:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 /* Custom Select */
 .custom-select {
   cursor: pointer;
@@ -981,7 +1349,7 @@ select:focus {
 
 .custom-select .option.selected {
   background-color: var(--primary);
-  color: #121212;
+  color: var(--on-primary);
   font-weight: 600;
 }
 
@@ -992,7 +1360,7 @@ select:focus {
 
 .custom-select .option.selected.hovered {
   background-color: var(--primary);
-  color: #121212;
+  color: var(--on-primary);
 }
 
 .custom-select .chevron {
@@ -1024,6 +1392,15 @@ select:focus {
   max-height: 80vh;
   overflow-y: auto;
   box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+}
+
+/* A settings list inside a popup: the dialog is already the card */
+#quest-gather-modal .standard-container {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
 }
 
 .modal-dialog h3 {
@@ -1074,7 +1451,7 @@ select:focus {
 
 .btn-confirm {
   background: var(--primary);
-  color: #121212;
+  color: var(--on-primary);
   border: 1px solid var(--primary);
   padding: 0.5rem 0.9rem;
   border-radius: 6px;
@@ -1133,7 +1510,7 @@ select:focus {
   top: 2px;
   width: 4px;
   height: 9px;
-  border: solid #121212;
+  border: solid var(--on-primary);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
@@ -1228,6 +1605,7 @@ select:focus {
 .multi-checklist-report-buffs {
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
   gap: 0.45rem;
   width: 100%;
   max-height: 34rem;
@@ -1271,21 +1649,69 @@ select:focus {
   top: 0.28rem;
   bottom: auto;
   background: color-mix(in srgb, var(--primary) 84%, #000000 16%);
-  color: #121212;
+  color: var(--on-primary);
 }
 
+.multi-checklist-chips .multi-check-option input:checked~.multi-check-tile,
 .multi-checklist-report-buffs .multi-check-option input:checked~.multi-check-tile {
   background: color-mix(in srgb, var(--primary) 24%, var(--surface));
   border-color: var(--primary);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 70%, #ffffff 30%);
 }
 
+.multi-checklist-chips .multi-check-option:hover .multi-check-tile,
 .multi-checklist-report-buffs .multi-check-option:hover .multi-check-tile {
   border-color: color-mix(in srgb, var(--primary) 70%, #ffffff 30%);
 }
 
 .multi-checklist-compact {
   width: 100%;
+}
+
+/* Text-only multicheck: a wrapping row of short chips */
+.multi-checklist-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  max-height: none;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.multi-checklist-chips .multi-check-tile {
+  width: auto;
+  aspect-ratio: auto;
+  padding: 0.4rem 0.8rem;
+  background: var(--surface-dim);
+  border: 1px solid var(--border);
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Hotbar slot buff conditions: a short row of tiles under the setting's text */
+.boost-hotbar-buffs-row {
+  flex-direction: column;
+  gap: 0;
+}
+
+.boost-hotbar-buffs-row .boost-hotbar-form-copy {
+  width: 100%;
+}
+
+.multi-checklist-hotbar-buffs {
+  flex-direction: row;
+  flex-wrap: wrap;
+  max-height: none;
+  padding: 0.6rem;
+  overflow: visible;
+}
+
+.multi-checklist-hotbar-buffs .multi-check-option {
+  flex: 1 1 10rem;
 }
 
 /* Drag List */
@@ -1314,78 +1740,6 @@ select:focus {
   opacity: 0.6;
 }
 
-.drag-item.priority-locked {
-  cursor: default;
-  border-style: dashed;
-  border-color: rgba(var(--primary-rgb), 0.28);
-  background: rgba(var(--primary-rgb), 0.06);
-}
-
-.drag-item.priority-locked:hover {
-  border-color: rgba(var(--primary-rgb), 0.35);
-  background: rgba(var(--primary-rgb), 0.08);
-}
-
-.drag-item.priority-locked.disabled {
-  opacity: 0.55;
-}
-
-.drag-handle.locked-handle {
-  cursor: default;
-  opacity: 0.55;
-  letter-spacing: 0;
-}
-
-.priority-lock-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.15rem 0.45rem;
-  border-radius: 3px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  margin-right: 0.5rem;
-  color: var(--text-main);
-  background: rgba(var(--primary-rgb), 0.18);
-  border: 1px solid rgba(var(--primary-rgb), 0.25);
-}
-
-.priority-lock-label {
-  margin-left: auto;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--text-dim);
-  white-space: nowrap;
-}
-
-.priority-lock-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  margin: 0.75rem 0.5rem 0.25rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 6px;
-  border: 1px dashed rgba(var(--primary-rgb), 0.3);
-  background: rgba(var(--primary-rgb), 0.05);
-}
-
-.priority-lock-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  color: var(--text-main);
-  font-size: 0.8rem;
-  line-height: 1.35;
-}
-
-.priority-lock-copy strong {
-  font-size: 0.85rem;
-}
-
-.priority-lock-copy span {
-  color: var(--text-dim);
-}
-
 .drag-item:hover {
   background: var(--surface-hover);
   border-color: var(--primary);
@@ -1408,6 +1762,11 @@ select:focus {
   color: #121212;
 }
 
+.drag-item[data-category="planters"] .category-badge {
+  background: #9b59b6;
+  color: #fff;
+}
+
 .drag-item[data-category="gather"] .category-badge {
   background: #5865f2;
   color: #fff;
@@ -1423,12 +1782,22 @@ select:focus {
 }
 
 .drag-item[data-category="quest"] .category-badge {
-  background: #fee75c;
+  background: #00bcd4;
+}
+
+.drag-item[data-category="badge"] .category-badge {
+  background: #f0b232;
+  color: #121212;
 }
 
 .drag-item[data-category="special"] .category-badge {
   background: #eb459e;
   color: #fff;
+}
+
+.drag-item[data-category="boost"] .category-badge {
+  background: #a3e635;
+  color: #121212;
 }
 
 
@@ -1504,15 +1873,6 @@ select:focus {
   background: #555;
 }
 
-/* Credits */
-.credits {
-  margin-top: auto;
-  padding: 1rem;
-  font-size: 0.8rem;
-  color: var(--text-dim);
-  text-align: center;
-}
-
 /* Ensure images in standard-container align well (like in Boost page) */
 .standard-container img {
   vertical-align: middle;
@@ -1532,20 +1892,6 @@ select:focus {
   width: 18px;
   height: 18px;
   margin-right: 0.4rem;
-}
-
-/* Missing classes from original specific to functionality */
-.manual-planters-field,
-.manual-planters-planters {
-  width: 10rem;
-}
-
-.cycle-spacing {
-  display: flex;
-  gap: 5rem;
-  margin-left: 3rem;
-  margin-top: -0.7rem;
-  align-items: center;
 }
 
 .planter-hotbar-grid {
@@ -1604,11 +1950,6 @@ select:focus {
   color: var(--text-main);
   border: 1px solid var(--border);
   border-radius: 8px;
-}
-
-.emoji-text {
-  display: flex;
-  align-items: center;
 }
 
 /* Planter timers */
@@ -1686,18 +2027,15 @@ select:focus {
   cursor: pointer;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
   transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23E0E0E0'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.8rem center;
+  background-size: 0.95rem;
 }
 
 #macro_mode:focus {
   border-color: rgba(var(--primary-rgb), 0.7);
   box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.18);
-}
-
-#macro_mode {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23E0E0E0'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.8rem center;
-  background-size: 0.95rem;
 }
 
 #macro_mode:hover {
@@ -1744,6 +2082,47 @@ select:focus {
   /* Prevents overflow issues in flex containers */
 }
 
+.log-search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.log-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  background: var(--textbox-bg);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+
+.log-search-input::placeholder {
+  color: var(--text-dim);
+}
+
+.log-search-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.12);
+}
+
+.log-search-status {
+  flex: 0 0 auto;
+  min-width: 3.5rem;
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+/* No reserved space until a search is typed, so the input spans the full row */
+.log-search-status:empty {
+  display: none;
+}
+
 /* Drag Action Buttons */
 .drag-actions {
   margin-left: auto;
@@ -1753,7 +2132,7 @@ select:focus {
 
 .drag-action-btn {
   background-color: var(--primary);
-  color: #121212;
+  color: var(--on-primary);
   border: none;
   border-radius: 4px;
   padding: 0.3rem 0.6rem;
@@ -1870,7 +2249,7 @@ select:focus {
 
 .current-profile-badge {
   background-color: var(--primary);
-  color: #121212;
+  color: var(--on-primary);
   border-radius: 4px;
   padding: 0.2rem 0.4rem;
   font-size: 0.75rem;
@@ -1883,20 +2262,11 @@ select:focus {
 
 .profile-btn-primary {
   background-color: var(--primary);
-  color: #121212;
+  color: var(--on-primary);
 }
 
 .profile-btn-primary:hover {
   background-color: var(--primary-hover);
-}
-
-.profile-btn-success {
-  background-color: #43b581;
-  color: #fff;
-}
-
-.profile-btn-success:hover {
-  background-color: #3ca374;
 }
 
 .profile-btn-secondary {
@@ -1963,4 +2333,320 @@ select:focus {
 
 .sprout-ai-token-row.dragging {
   opacity: 0.45;
+}
+
+
+/* Blender craft queue */
+/* the layout changes with the room the queue has, which depends on the sidebar */
+.blender-queue-box {
+  container-type: inline-size;
+}
+
+.blender-queue-head,
+.blender-slot {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(9rem, 1fr) 11rem 11rem 1.75rem;
+  align-items: center;
+  gap: 0 0.9rem;
+}
+
+.blender-queue-head {
+  padding: 0 0.75rem;
+  margin: 0.9rem 0 0.4rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.blender-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.blender-slot {
+  position: relative;
+  padding: 0.6rem 0.75rem;
+  background-color: var(--surface-dim);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+/* a short line from each slot to the next shows the order */
+.blender-slot.dragging {
+  opacity: 0.5;
+  border-color: var(--primary);
+  border-style: dashed;
+}
+
+.blender-slot:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(0.75rem + 0.875rem - 1px);
+  width: 2px;
+  height: calc(0.6rem + 2px);
+  background-color: rgba(var(--primary-rgb), 0.45);
+}
+
+.blender-slot .blender-slot-num {
+  cursor: grab;
+  user-select: none;
+  transition: background-color 0.15s;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--primary);
+  background-color: rgba(var(--primary-rgb), 0.15);
+  border: 1px solid rgba(var(--primary-rgb), 0.4);
+}
+
+.blender-slot .blender-slot-num:hover {
+  background-color: rgba(var(--primary-rgb), 0.3);
+}
+
+.blender-slot .blender-slot-num:active {
+  cursor: grabbing;
+}
+
+.blender-slot .blender-slot-num:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.blender-slot .blender-slot-remove {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--text-dim);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.blender-slot .blender-slot-remove:hover:not(:disabled) {
+  background-color: rgba(207, 32, 19, 0.18);
+  color: #ff6b6b;
+}
+
+.blender-slot .blender-slot-remove:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.blender-slot .blender-slot-remove:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.blender-add {
+  box-sizing: border-box;
+  width: 100%;
+  text-align: center;
+  margin-top: 0.6rem;
+  padding: 0.7rem;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background-color: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+
+.blender-add:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+  background-color: rgba(var(--primary-rgb), 0.08);
+}
+
+.blender-add:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.blender-add:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* the shared dropdown and textbox set their own inline width and margin */
+.blender-slot .custom-select {
+  width: auto !important;
+  min-width: 0;
+  margin: 0 !important;
+}
+
+.blender-slot .custom-select .select-area {
+  min-height: 2.4rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.blender-slot .custom-select .value .icon-img {
+  width: 28px;
+  height: 28px;
+  margin-right: 0.55rem;
+}
+
+.blender-slot .custom-select .option img {
+  width: 24px;
+  height: 24px;
+}
+
+.blender-slot .blender-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* the real checkbox stays focusable; the chip beside it is what you see */
+.blender-slot .blender-flag {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+
+.blender-slot .blender-stepper {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background-color: var(--textbox-bg);
+  overflow: hidden;
+  transition: border-color 0.2s, opacity 0.2s;
+}
+
+.blender-slot .blender-stepper:focus-within {
+  border-color: var(--primary);
+}
+
+.blender-slot .blender-step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--text-dim);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.blender-slot .blender-step:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-main);
+}
+
+.blender-slot .blender-step:active {
+  background-color: rgba(var(--primary-rgb), 0.2);
+}
+
+.blender-slot .blender-step:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.blender-slot .textbox {
+  width: 3.2rem !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0.45rem 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.blender-slot .blender-chip {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-width: 2.6rem;
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-dim);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.blender-slot .blender-chip:hover {
+  border-color: var(--text-dim);
+  color: var(--text-main);
+}
+
+.blender-slot .blender-flag:checked ~ .blender-chip {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.blender-slot .blender-flag:focus-visible ~ .blender-chip {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* with Max or ∞ on, the number is ignored */
+.blender-slot .blender-flag:checked ~ .blender-stepper {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+@container (max-width: 650px) {
+  .blender-queue-head {
+    display: none;
+  }
+
+  .blender-queue {
+    margin-top: 0.9rem;
+  }
+
+  .blender-slot {
+    grid-template-columns: 1.75rem 1fr 1.75rem;
+    gap: 0.6rem 0.9rem;
+  }
+
+  .blender-slot .blender-field {
+    grid-column: 2 / -1;
+  }
+
+  .blender-slot .blender-slot-remove {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .blender-slot .blender-field::before {
+    content: attr(data-label);
+    width: 3.5rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
 }

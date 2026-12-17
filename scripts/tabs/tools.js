@@ -1,7 +1,4 @@
 let autoClickerTimer = null;
-let autoClickerStatusTimer = null;
-let autoGiftedBasicBeeStatusTimer = null;
-let hotbarBuffStatusTimer = null;
 let toolSessionSynced = false;
 const TOOL_SESSION_ID = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const AUTOCLICKER_MIN_INTERVAL = 10;
@@ -11,6 +8,11 @@ const AUTO_GIFTED_BASIC_BEE_DEFAULT_DELAY = 3;
 const TICKET_CALC_DEFAULT_NEXT_PRICE = 100000;
 const TICKET_CALC_MAX_TICKETS = 100000;
 const TICKET_CALC_PRESETS = [10, 100, 500];
+const TICKET_CALC_MID_BRANCH_START = 499;
+const TICKET_CALC_LATE_BRANCH_START = 50000;
+const TICKET_CALC_LATE_BRANCH_BASE = 1e11;
+const TICKET_CALC_LATE_BRANCH_SCALE = 1e7;
+const TICKET_CALC_LATE_BRANCH_EXPONENT = 37 / 20;
 
 const TREAT_COST_HONEY = 10000;
 const BOND_REQUIREMENTS = [
@@ -233,8 +235,19 @@ function getTicketsBoughtFromNextPrice(nextPrice) {
   if (nextPrice === TICKET_CALC_DEFAULT_NEXT_PRICE) return 0;
   if (nextPrice < 102000) return 1;
 
+  // Branch boundaries come from the forward function so the two directions cannot drift apart.
+  const midBranchMinPrice = getTicketPriceAfterBought(TICKET_CALC_MID_BRANCH_START);
+  const lateBranchMinPrice = getTicketPriceAfterBought(TICKET_CALC_LATE_BRANCH_START + 1);
+
+  if (nextPrice >= lateBranchMinPrice) {
+    const pastLateBranchStart =
+      (nextPrice / 1000 - 1 - TICKET_CALC_LATE_BRANCH_BASE / 1000) / (TICKET_CALC_LATE_BRANCH_SCALE / 1000);
+    const lateBranchOffset = Math.floor(Math.pow(pastLateBranchStart, 1 / TICKET_CALC_LATE_BRANCH_EXPONENT)) + 1;
+    return TICKET_CALC_LATE_BRANCH_START + lateBranchOffset;
+  }
+
   const scaledPrice = nextPrice / 1000 - 100;
-  const inverseExponent = nextPrice <= 1824000 ? 5 / 6 : 10 / 17;
+  const inverseExponent = nextPrice < midBranchMinPrice ? 5 / 6 : 10 / 17;
   return Math.floor(Math.pow(scaledPrice, inverseExponent)) + 1;
 }
 
@@ -242,7 +255,16 @@ function getTicketPriceAfterBought(ticketsBought) {
   if (ticketsBought <= 0) return TICKET_CALC_DEFAULT_NEXT_PRICE;
   if (ticketsBought === 1) return 101000;
 
-  const exponent = ticketsBought < 499 ? 6 / 5 : 17 / 10;
+  if (ticketsBought > TICKET_CALC_LATE_BRANCH_START) {
+    const pastLateBranchStart = ticketsBought - TICKET_CALC_LATE_BRANCH_START;
+    const lateBranchPrice =
+      TICKET_CALC_LATE_BRANCH_BASE / 1000 +
+      (TICKET_CALC_LATE_BRANCH_SCALE / 1000) * Math.pow(pastLateBranchStart, TICKET_CALC_LATE_BRANCH_EXPONENT);
+    // This branch has no 100,000 term, so the ceiling applies to the price itself.
+    return Math.ceil(lateBranchPrice) * 1000;
+  }
+
+  const exponent = ticketsBought < TICKET_CALC_MID_BRANCH_START ? 6 / 5 : 17 / 10;
   return Math.ceil(Math.pow(ticketsBought, exponent) + 99) * 1000;
 }
 
@@ -379,6 +401,13 @@ async function refreshToolStopHotkey() {
   try {
     const settings = await loadAllSettings();
     const stopKey = settings.stop_keybind || "F3";
+    const autoClickerStartKey = settings.autoclicker_keybind || "Not set";
+    const autoGiftedBasicBeeStartKey = settings.auto_gifted_basic_bee_start_keybind || "Not set";
+
+    const autoClickerStartHotkey = document.getElementById("autoclicker_start_hotkey");
+    if (autoClickerStartHotkey) {
+      autoClickerStartHotkey.textContent = autoClickerStartKey;
+    }
 
     const autoClickerStopHotkey = document.getElementById("autoclicker_stop_hotkey");
     if (autoClickerStopHotkey) {
@@ -390,9 +419,34 @@ async function refreshToolStopHotkey() {
       autoGiftedBasicBeeStopHotkey.textContent = stopKey;
     }
 
+    const ssaRollerStopHotkey = document.getElementById("ssa-roller-stop-hotkey");
+    if (ssaRollerStopHotkey) {
+      ssaRollerStopHotkey.textContent = stopKey;
+    }
+
+    const mutationRollingStopHotkey = document.getElementById("mutation-rolling-stop-hotkey");
+    if (mutationRollingStopHotkey) {
+      mutationRollingStopHotkey.textContent = stopKey;
+    }
+
+    const mutationRollingStartHotkey = document.getElementById("mutation-rolling-start-hotkey");
+    if (mutationRollingStartHotkey) {
+      mutationRollingStartHotkey.textContent = settings.mutation_rolling_start_keybind || "Not set";
+    }
+
+    const autoGiftedBasicBeeStartHotkey = document.getElementById("auto-gifted-basic-bee-start-hotkey");
+    if (autoGiftedBasicBeeStartHotkey) {
+      autoGiftedBasicBeeStartHotkey.textContent = autoGiftedBasicBeeStartKey;
+    }
+
     const hotbarBuffStartHotkey = document.getElementById("hotbar-buff-start-hotkey");
     if (hotbarBuffStartHotkey) {
       hotbarBuffStartHotkey.textContent = settings.hotbar_buff_start_keybind || "F4";
+    }
+
+    const hotbarBuffPauseHotkey = document.getElementById("hotbar-buff-pause-hotkey");
+    if (hotbarBuffPauseHotkey) {
+      hotbarBuffPauseHotkey.textContent = settings.pause_keybind || "F2";
     }
 
     const hotbarBuffStopHotkey = document.getElementById("hotbar-buff-stop-hotkey");
@@ -463,6 +517,14 @@ async function syncToolSessionState() {
       renderAutoGiftedBasicBeeStatus(result.status.auto_gifted_basic_bee);
     }
 
+    if (result?.status?.ssa_roller) {
+      renderSsaRollerStatus(result.status.ssa_roller);
+    }
+
+    if (result?.status?.mutation_rolling) {
+      renderMutationRollingStatus(result.status.mutation_rolling);
+    }
+
     if (result?.status?.hotbar_buff) {
       renderHotbarBuffStatus(result.status.hotbar_buff);
     }
@@ -521,10 +583,6 @@ function initializeAutoClickerTool() {
   const startDelayInput = document.getElementById("autoclicker_start_delay_seconds");
   if (startDelayInput && !startDelayInput.value) {
     startDelayInput.value = AUTOCLICKER_DEFAULT_START_DELAY;
-  }
-
-  if (!autoClickerStatusTimer) {
-    autoClickerStatusTimer = setInterval(refreshAutoClickerStatus, 1000);
   }
 
   refreshAutoClickerStatus();
@@ -638,11 +696,361 @@ function initializeAutoGiftedBasicBeeTool() {
     delayInput.value = AUTO_GIFTED_BASIC_BEE_DEFAULT_DELAY;
   }
 
-  if (!autoGiftedBasicBeeStatusTimer) {
-    autoGiftedBasicBeeStatusTimer = setInterval(refreshAutoGiftedBasicBeeStatus, 1000);
+  refreshAutoGiftedBasicBeeStatus();
+}
+
+const SSA_PASSIVES = {
+  pop: "Pop Star",
+  scorch: "Scorch Star",
+  gummy: "Gummy Star",
+  guiding: "Guiding Star",
+  saw: "Star Saw",
+  shower: "Star Shower",
+};
+// [label, min % range]; the roller clamps Min % to the range
+const SSA_STATS = {
+  white: ["White Pollen", "15-70"],
+  red: ["Red Pollen", "15-70"],
+  blue: ["Blue Pollen", "15-70"],
+  pollen: ["Pollen", "5-20"],
+  gather: ["Bee Gather Pollen", "15-70"],
+  convert: ["Convert Rate (105 = x1.05)", "105-125"],
+  critical: ["Critical Chance", "1-7"],
+  instant: ["Instant Conversion", "3-12"],
+  ability: ["Bee Ability Rate", "1-7"],
+};
+const SSA_STAT_ROWS = 5;
+
+function updateSsaSidePassives() {
+  const main = document.getElementById("ssa-main-passive").value;
+  const double = document.getElementById("ssa-double-passive").checked;
+  document.querySelectorAll("#ssa-side-passives input").forEach((box) => {
+    const isMain = box.value === main;
+    if (isMain) box.checked = false;
+    box.disabled = !double || isMain;
+  });
+}
+
+function updateSsaMinPlaceholder(row) {
+  const range = SSA_STATS[row.querySelector("select").value]?.[1];
+  row.querySelector("input").placeholder = range ? `Min % (${range})` : "Min %";
+}
+
+// The tool page runs in an incognito browser, so the form is saved in the profile settings.
+function saveSsaRollerSettings() {
+  if (!window.eel || typeof eel.saveProfileSetting !== "function") return;
+  eel.saveProfileSetting("ssa_roller_settings", getSsaRollerConfig())().catch((error) => {
+    console.error("Failed to save SSA Roller settings:", error);
+  });
+}
+
+async function restoreSsaRollerSettings() {
+  const mainSelect = document.getElementById("ssa-main-passive");
+  if (!mainSelect || !mainSelect.options.length) return;
+
+  let saved = {};
+  try {
+    saved = (await loadAllSettings()).ssa_roller_settings || {};
+  } catch (error) {
+    // Keep the current form when settings cannot be read; clearing it would turn
+    // a temporary RPC failure into data loss on the next edit.
+    console.error("Failed to load SSA Roller settings:", error);
+    return;
   }
 
-  refreshAutoGiftedBasicBeeStatus();
+  // Reset the whole form first: the next profile may have no saved roller config,
+  // or fewer stat rows, and stale values would be saved into that profile.
+  mainSelect.value = mainSelect.options[0].value;
+  document.getElementById("ssa-double-passive").checked = false;
+  document.querySelectorAll("#ssa-side-passives input").forEach((box) => {
+    box.checked = false;
+  });
+  updateSsaSidePassives();
+  document.querySelectorAll("#ssa-stat-rows > div").forEach((row) => {
+    row.querySelector("select").value = "";
+    row.querySelector("input").value = "";
+    updateSsaMinPlaceholder(row);
+  });
+  document.getElementById("ssa-honey-limit").value = 5;
+  document.getElementById("ssa-safety").checked = false;
+  document.getElementById("ssa-wait-for-command").checked = true;
+  document.getElementById("ssa-manual-review").checked = false;
+
+  if (!saved.main_passive) return;
+  if (SSA_PASSIVES[saved.main_passive]) mainSelect.value = saved.main_passive;
+  document.getElementById("ssa-double-passive").checked = !!saved.double_passive;
+  document.querySelectorAll("#ssa-side-passives input").forEach((box) => {
+    box.checked = (saved.side_passives || []).includes(box.value);
+  });
+  updateSsaSidePassives();
+  document.querySelectorAll("#ssa-stat-rows > div").forEach((row, index) => {
+    const stat = (saved.stats || [])[index];
+    if (!stat || !SSA_STATS[stat.key]) return;
+    row.querySelector("select").value = stat.key;
+    row.querySelector("input").value = stat.min > 0 ? stat.min : "";
+    updateSsaMinPlaceholder(row);
+  });
+  document.getElementById("ssa-honey-limit").value = saved.honey_limit ?? 5;
+  document.getElementById("ssa-safety").checked = !!saved.safety;
+  document.getElementById("ssa-wait-for-command").checked = saved.wait_for_command !== false;
+  document.getElementById("ssa-manual-review").checked = !!saved.manual_review;
+}
+
+function getSsaRollerConfig() {
+  return {
+    main_passive: document.getElementById("ssa-main-passive").value,
+    double_passive: document.getElementById("ssa-double-passive").checked,
+    side_passives: Array.from(document.querySelectorAll("#ssa-side-passives input:checked")).map((box) => box.value),
+    stats: Array.from(document.querySelectorAll("#ssa-stat-rows > div")).map((row) => ({
+      key: row.querySelector("select").value,
+      min: parseInt(row.querySelector("input").value, 10) || 0,
+    })),
+    honey_limit: parseInt(document.getElementById("ssa-honey-limit").value, 10) || 0,
+    safety: document.getElementById("ssa-safety").checked,
+    wait_for_command: document.getElementById("ssa-wait-for-command").checked,
+    manual_review: document.getElementById("ssa-manual-review").checked,
+  };
+}
+
+function renderSsaRollerStatus(status) {
+  if (!status) return;
+  const set = (id, text) => {
+    const element = document.getElementById(id);
+    if (element) element.textContent = text;
+  };
+  set("ssa-roller-state", status.state || "idle");
+  set("ssa-roller-rolls", status.rolls ?? 0);
+  set("ssa-roller-honey", `${status.honey_spent_b ?? 0}b`);
+  set("ssa-roller-message", status.message || "Ready");
+  set("ssa-roller-last-text", status.last_detected_text || "None");
+
+  const startButton = document.getElementById("ssa-roller-start");
+  const stopButton = document.getElementById("ssa-roller-stop");
+  if (startButton) startButton.style.display = status.running ? "none" : "";
+  if (stopButton) stopButton.style.display = status.running ? "" : "none";
+}
+
+async function refreshSsaRollerStatus() {
+  if (!window.eel || typeof eel.getSsaRollerStatus !== "function") return;
+  try {
+    renderSsaRollerStatus(await eel.getSsaRollerStatus()());
+  } catch (error) {
+    console.error("Failed to refresh SSA Roller status:", error);
+  }
+}
+
+async function startSsaRollerTool() {
+  if (!window.eel || typeof eel.startSsaRollerTool !== "function") return;
+  try {
+    const result = await eel.startSsaRollerTool(getSsaRollerConfig())();
+    const message = document.getElementById("ssa-roller-message");
+    if (message && result && result.message) message.textContent = result.message;
+    if (result?.ok) await refreshSsaRollerStatus();
+  } catch (error) {
+    console.error("Failed to start SSA Roller tool:", error);
+  }
+}
+
+async function stopSsaRollerTool() {
+  if (!window.eel || typeof eel.stopSsaRollerTool !== "function") return;
+  try {
+    await eel.stopSsaRollerTool()();
+    await refreshSsaRollerStatus();
+  } catch (error) {
+    console.error("Failed to stop SSA Roller tool:", error);
+  }
+}
+
+function initializeSsaRollerTool() {
+  const mainSelect = document.getElementById("ssa-main-passive");
+  if (!mainSelect || mainSelect.options.length) return;
+
+  const passiveOptions = Object.entries(SSA_PASSIVES);
+  mainSelect.innerHTML = passiveOptions.map(([key, label]) => `<option value="${key}">${label}</option>`).join("");
+  document.getElementById("ssa-side-passives").innerHTML = passiveOptions
+    .map(
+      ([key, label]) =>
+        `<label style="display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" value="${key}" disabled />${label}</label>`
+    )
+    .join("");
+
+  const statOptions =
+    `<option value="">None</option>` +
+    Object.entries(SSA_STATS).map(([key, [label]]) => `<option value="${key}">${label}</option>`).join("");
+  const rows = [];
+  for (let i = 0; i < SSA_STAT_ROWS; i += 1) {
+    rows.push(`
+      <div style="display:flex; gap:0.5rem; align-items:center;">
+        <select class="textbox bond-calc-select" style="flex:1;">${statOptions}</select>
+        <input class="textbox" type="number" min="0" step="1" placeholder="Min %" style="width:6rem;" />
+      </div>`);
+  }
+  document.getElementById("ssa-stat-rows").innerHTML = rows.join("");
+  document.querySelectorAll("#ssa-stat-rows > div").forEach((row) => {
+    const select = row.querySelector("select");
+    select.addEventListener("change", () => updateSsaMinPlaceholder(row));
+  });
+
+  mainSelect.addEventListener("change", updateSsaSidePassives);
+  document.getElementById("ssa-double-passive").addEventListener("change", updateSsaSidePassives);
+  updateSsaSidePassives();
+  restoreSsaRollerSettings();
+  document.getElementById("tools-ssa-roller-tab").addEventListener("change", saveSsaRollerSettings);
+
+  refreshSsaRollerStatus();
+}
+
+// name: [can be flat, can be percent]
+const MUTATION_ROLLING_TYPES = {
+  "Ability Rate": [false, true],
+  "Gather Amount": [true, true],
+  "Convert Amount": [true, true],
+  "Instant Conversion": [false, true],
+  "Critical Chance": [false, true],
+  Attack: [true, true],
+  Energy: [false, true],
+  Movespeed: [true, false],
+};
+const MUTATION_ROLLING_DEFAULT_ROLLS = 100;
+
+function getMutationRollingConfig() {
+  return {
+    mutations: Array.from(document.querySelectorAll("#mutation-rolling-rows > div"))
+      .filter((row) => row.querySelector("input[type=checkbox]").checked)
+      .map((row) => ({
+        name: row.dataset.name,
+        min: parseFloat(row.querySelector("input[type=number]").value) || 0,
+        percent: row.querySelector("select").value === "percent",
+      })),
+    rolls: mutationRollingInteger("mutation-rolling-rolls"),
+    neon: document.getElementById("mutation-rolling-neon").checked,
+    neon_limit: mutationRollingInteger("mutation-rolling-neon-limit"),
+  };
+}
+
+// Number, not parseInt, so "1e3" is 1000 and not 1. Anything that isn't a whole number is 0, which the backend rejects.
+function mutationRollingInteger(id) {
+  const value = Number(document.getElementById(id).value);
+  return Number.isInteger(value) ? value : 0;
+}
+
+// The tool page runs in an incognito browser, so the form is saved in the profile settings.
+// A hotkey start has no form and uses the saved copy.
+function saveMutationRollingSettings() {
+  if (!window.eel || typeof eel.saveProfileSetting !== "function") return;
+  eel.saveProfileSetting("mutation_rolling_settings", getMutationRollingConfig())().catch((error) => {
+    console.error("Failed to save Mutation Rolling settings:", error);
+  });
+}
+
+let mutationRollingEdited = false;
+
+async function restoreMutationRollingSettings() {
+  if (!document.querySelector("#mutation-rolling-rows > div")) return;
+
+  mutationRollingEdited = false;
+  let saved = {};
+  try {
+    saved = (await loadAllSettings()).mutation_rolling_settings || {};
+  } catch (error) {
+    // Keep the current form; clearing it would turn a temporary failure into data loss.
+    console.error("Failed to load Mutation Rolling settings:", error);
+    return;
+  }
+  // An edit made while the settings were loading is newer than what was loaded.
+  if (mutationRollingEdited) return;
+
+  // Reset first: the next profile may have no saved config, and stale values would be saved into it.
+  document.querySelectorAll("#mutation-rolling-rows > div").forEach((row) => {
+    const rule = (saved.mutations || []).find((entry) => entry.name === row.dataset.name);
+    const [flat, percent] = MUTATION_ROLLING_TYPES[row.dataset.name];
+    row.querySelector("input[type=checkbox]").checked = !!rule;
+    row.querySelector("input[type=number]").value = rule && rule.min > 0 ? rule.min : "";
+    row.querySelector("select").value = (rule && !rule.percent && flat) || !percent ? "flat" : "percent";
+  });
+  document.getElementById("mutation-rolling-rolls").value = saved.rolls || MUTATION_ROLLING_DEFAULT_ROLLS;
+  document.getElementById("mutation-rolling-neon").checked = !!saved.neon;
+  document.getElementById("mutation-rolling-neon-limit").value = saved.neon_limit || 1;
+}
+
+function renderMutationRollingStatus(status) {
+  if (!status) return;
+  const set = (id, text) => {
+    const element = document.getElementById(id);
+    if (element) element.textContent = text;
+  };
+  set("mutation-rolling-state", status.state || "idle");
+  set(
+    "mutation-rolling-slot",
+    status.bee_slot_x != null && status.bee_slot_y != null ? `${status.bee_slot_x}, ${status.bee_slot_y}` : "Not captured"
+  );
+  set("mutation-rolling-count", status.rolls ?? 0);
+  set("mutation-rolling-neonberries", status.neonberries ?? 0);
+  set("mutation-rolling-mutation", status.mutation || "None");
+  set("mutation-rolling-message", status.message || "Ready");
+  set("mutation-rolling-last-text", status.last_detected_text || "None");
+
+  const startButton = document.getElementById("mutation-rolling-start");
+  const stopButton = document.getElementById("mutation-rolling-stop");
+  if (startButton) startButton.style.display = status.running ? "none" : "";
+  if (stopButton) stopButton.style.display = status.running ? "" : "none";
+}
+
+async function refreshMutationRollingStatus() {
+  if (!window.eel || typeof eel.getMutationRollingStatus !== "function") return;
+  try {
+    renderMutationRollingStatus(await eel.getMutationRollingStatus()());
+  } catch (error) {
+    console.error("Failed to refresh Mutation Rolling status:", error);
+  }
+}
+
+async function startMutationRollingTool() {
+  if (!window.eel || typeof eel.startMutationRollingTool !== "function") return;
+  try {
+    const result = await eel.startMutationRollingTool(getMutationRollingConfig())();
+    const message = document.getElementById("mutation-rolling-message");
+    if (message && result && result.message) message.textContent = result.message;
+    if (result?.ok) await refreshMutationRollingStatus();
+  } catch (error) {
+    console.error("Failed to start Mutation Rolling tool:", error);
+  }
+}
+
+async function stopMutationRollingTool() {
+  if (!window.eel || typeof eel.stopMutationRollingTool !== "function") return;
+  try {
+    await eel.stopMutationRollingTool()();
+    await refreshMutationRollingStatus();
+  } catch (error) {
+    console.error("Failed to stop Mutation Rolling tool:", error);
+  }
+}
+
+function initializeMutationRollingTool() {
+  const rows = document.getElementById("mutation-rolling-rows");
+  if (!rows || rows.children.length) return;
+
+  // Each mutation only offers the forms it can have, so an impossible minimum can't be entered.
+  rows.innerHTML = Object.entries(MUTATION_ROLLING_TYPES)
+    .map(([name, [flat, percent]]) => {
+      const options = (flat ? `<option value="flat">Flat</option>` : "") + (percent ? `<option value="percent">%</option>` : "");
+      return `
+        <div data-name="${name}" style="display:flex; gap:0.5rem; align-items:center;">
+          <label style="flex:1; display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" />${name}</label>
+          <input class="textbox" type="number" min="0" step="any" placeholder="Min" aria-label="${name} minimum" style="width:6rem;" />
+          <select class="textbox bond-calc-select" aria-label="${name} unit" style="width:5.5rem;">${options}</select>
+        </div>`;
+    })
+    .join("");
+
+  restoreMutationRollingSettings();
+  document.getElementById("tools-mutation-rolling-tab").addEventListener("change", () => {
+    mutationRollingEdited = true;
+    saveMutationRollingSettings();
+  });
+
+  refreshMutationRollingStatus();
 }
 
 function renderHotbarBuffStatus(status) {
@@ -652,8 +1060,13 @@ function renderHotbarBuffStatus(status) {
   const lastSlot = document.getElementById("hotbar-buff-last-slot");
   const message = document.getElementById("hotbar-buff-message");
   const startButton = document.getElementById("hotbar-buff-start");
+  const pauseButton = document.getElementById("hotbar-buff-pause");
   const stopButton = document.getElementById("hotbar-buff-stop");
 
+  if (pauseButton) {
+    pauseButton.textContent = status.state === "paused" ? "Resume" : "Pause";
+    pauseButton.style.display = status.running || status.state === "paused" ? "" : "none";
+  }
   if (state) state.textContent = status.state || "idle";
   if (lastSlot) lastSlot.textContent = status.last_slot ? `Slot ${status.last_slot}` : "None";
   if (message) message.textContent = status.message || "Ready";
@@ -711,13 +1124,252 @@ async function stopHotbarBuffTool() {
   }
 }
 
-function initializeHotbarBuffTool() {
-  if (!hotbarBuffStatusTimer) {
-    hotbarBuffStatusTimer = setInterval(refreshHotbarBuffStatus, 1000);
-  }
+async function toggleHotbarBuffPause() {
+  if (!window.eel || typeof eel.toggleHotbarBuffPause !== "function") return;
 
+  try {
+    await eel.toggleHotbarBuffPause()();
+    await refreshHotbarBuffStatus();
+  } catch (error) {
+    console.error("Failed to pause hotbar buff tool:", error);
+  }
+}
+
+function initializeHotbarBuffTool() {
   refreshHotbarBuffStatus();
   switchHotbarBuffToolSlot(1);
+}
+
+// Alarms. The list is kept in the profile's `alarms` setting; the backend counts down and alerts.
+const ALARM_UNITS = [
+  ["hrs", 3600],
+  ["mins", 60],
+  ["secs", 1],
+];
+let alarmList = [];
+// True once the current profile's alarms have been read. Until then nothing is saved, so a failed
+// read can't write another profile's list over them.
+let alarmsLoaded = false;
+// Numbers each read, so only the newest one fills the list.
+let alarmRestoreId = 0;
+let alarmRestoring = false;
+
+// The profile the list was read from. The backend refuses the save if another profile is active
+// by then, which covers a switch the page didn't start.
+let alarmProfile = "";
+
+function saveAlarms() {
+  if (!alarmsLoaded || !window.eel || typeof eel.saveAlarmList !== "function") return;
+  eel.saveAlarmList(alarmProfile, alarmList)().then(
+    (saved) => {
+      if (saved) return;
+      // Another profile is active now, so this edit was not saved. Show that profile's alarms instead.
+      alarmsLoaded = false;
+      document.getElementById("alarm-rows").textContent = "The profile changed, so that edit wasn't saved. Loading its alarms.";
+      restoreAlarms();
+    },
+    (error) => console.error("Failed to save alarms:", error)
+  );
+}
+
+function formatAlarmTime(seconds) {
+  const total = Math.max(0, Math.ceil(seconds));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const pad = (value) => String(value).padStart(2, "0");
+  return h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
+// For text and attribute values. A profile can be imported, so none of it is trusted.
+function escapeAlarmText(text) {
+  return String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function alarmRow(id) {
+  return Array.from(document.querySelectorAll("#alarm-rows > [data-alarm-id]")).find((row) => row.dataset.alarmId === id);
+}
+
+function renderAlarmRows() {
+  document.getElementById("alarm-rows").innerHTML = alarmList
+    .map((alarm, index) => {
+      // show the duration in the largest unit that divides it evenly
+      const [unit, size] = ALARM_UNITS.find(([, size]) => alarm.duration % size === 0) || ALARM_UNITS[2];
+      const unitOptions = ALARM_UNITS.map(
+        ([name]) => `<option value="${name}"${name === unit ? " selected" : ""}>${name[0].toUpperCase() + name.slice(1)}</option>`
+      ).join("");
+      const alertOptions = ["sound", "voice", "off"]
+        .map((name) => `<option value="${name}"${name === alarm.alert ? " selected" : ""}>${name[0].toUpperCase() + name.slice(1)}</option>`)
+        .join("");
+      return `
+        <div data-alarm-id="${escapeAlarmText(alarm.id)}" style="display:flex; flex-wrap:wrap; gap:0.5rem 0.75rem; align-items:center; padding-bottom:0.75rem; border-bottom:1px solid rgba(128,128,128,0.25);">
+          <input class="textbox" data-field="name" type="text" maxlength="40" value="${escapeAlarmText(alarm.name ?? "Alarm")}" aria-label="Alarm name" style="width:11rem;" />
+          <input class="textbox" data-field="duration" type="number" min="1" step="any" value="${alarm.duration / size}" aria-label="Alarm time" style="width:5rem;" />
+          <select class="textbox bond-calc-select" data-field="unit" aria-label="Alarm time unit" style="width:5.5rem;">${unitOptions}</select>
+          <select class="textbox bond-calc-select" data-field="alert" aria-label="Alert" style="width:5.5rem;">${alertOptions}</select>
+          <label style="display:flex; align-items:center; gap:0.35rem;"><input type="checkbox" data-field="repeat"${alarm.repeat ? " checked" : ""} />Repeat</label>
+          <label style="display:flex; align-items:center; gap:0.35rem;"><input type="checkbox" data-field="start_with_macro"${alarm.start_with_macro ? " checked" : ""} />Start with macro</label>
+          ${buildInput(`alarm-keybind-${index}`, { name: "keybind", triggerFunction: "saveAlarmKeybind(this)", length: 8 })}
+          <strong class="alarm-time" style="min-width:4.5rem;"></strong>
+          <button type="button" class="purple-button alarm-toggle" data-action="toggle">Start</button>
+          <button type="button" class="purple-button" data-action="reset">Reset</button>
+          <button type="button" class="purple-button alarm-silence" data-action="silence" style="display:none;">Silence</button>
+          <button type="button" class="purple-button" data-action="delete">Delete</button>
+        </div>`;
+    })
+    .join("");
+
+  alarmList.forEach((alarm, index) => {
+    const keybind = document.getElementById(`alarm-keybind-${index}`);
+    keybind.dataset.keybind = alarm.keybind || "";
+    if (alarm.keybind) keybind.querySelector(".keybind-display").textContent = keybindDisplayText(alarm.keybind);
+  });
+  refreshAlarmStatus();
+}
+
+function addAlarm() {
+  if (!alarmsLoaded) return;
+  alarmList.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    name: "Alarm",
+    duration: 60,
+    repeat: false,
+    alert: "sound",
+    keybind: "",
+    start_with_macro: false,
+  });
+  saveAlarms();
+  renderAlarmRows();
+}
+
+function deleteAlarm(id) {
+  if (!alarmsLoaded) return;
+  alarmList = alarmList.filter((alarm) => alarm.id !== id);
+  saveAlarms();
+  renderAlarmRows();
+}
+
+function saveAlarmKeybind(element) {
+  const alarm = alarmList.find((entry) => entry.id === element.closest("[data-alarm-id]").dataset.alarmId);
+  if (!alarm) return;
+  alarm.keybind = element.dataset.keybind || "";
+  saveAlarms();
+}
+
+// Copy a row's inputs into its alarm and save.
+function onAlarmEdited(row) {
+  const alarm = alarmList.find((entry) => entry.id === row.dataset.alarmId);
+  if (!alarm) return;
+  const field = (name) => row.querySelector(`[data-field="${name}"]`);
+  const size = ALARM_UNITS.find(([name]) => name === field("unit").value)[1];
+  alarm.name = field("name").value.trim() || "Alarm";
+  alarm.duration = Math.max(1, Math.round((parseFloat(field("duration").value) || 0) * size));
+  alarm.alert = field("alert").value;
+  alarm.repeat = field("repeat").checked;
+  alarm.start_with_macro = field("start_with_macro").checked;
+  saveAlarms();
+}
+
+async function callAlarm(name, id) {
+  if (!window.eel || typeof eel[name] !== "function") return;
+  try {
+    await eel[name](id)();
+    await refreshAlarmStatus();
+  } catch (error) {
+    console.error(`Failed to ${name}:`, error);
+  }
+}
+
+function runAlarmAction(action, id) {
+  if (action === "delete") return deleteAlarm(id);
+  if (action === "reset") return callAlarm("resetAlarm", id);
+  if (action === "silence") return callAlarm("silenceAlarm", id);
+  const running = alarmRow(id)?.querySelector(".alarm-toggle").textContent === "Pause";
+  return callAlarm(running ? "pauseAlarm" : "startAlarm", id);
+}
+
+async function refreshAlarmStatus() {
+  if (!window.eel || typeof eel.getAlarmStatus !== "function") return;
+  // A read that failed is tried again here, once a second while the page is open.
+  if (!alarmsLoaded) {
+    if (!alarmRestoring) restoreAlarms();
+    return;
+  }
+  try {
+    for (const status of await eel.getAlarmStatus()()) {
+      const row = alarmRow(status.id);
+      if (!row) continue;
+      row.querySelector(".alarm-time").textContent = status.alerting ? "ALARM!" : formatAlarmTime(status.remaining);
+      row.querySelector(".alarm-toggle").textContent = status.running ? "Pause" : "Start";
+      row.querySelector(".alarm-silence").style.display = status.alerting ? "" : "none";
+    }
+  } catch (error) {
+    console.error("Failed to refresh alarms:", error);
+  }
+}
+
+// Also runs when the profile changes, since each profile has its own alarms.
+async function restoreAlarms() {
+  const rows = document.getElementById("alarm-rows");
+  if (!rows) return;
+  const request = ++alarmRestoreId;
+  alarmsLoaded = false;
+  // The rows can't be edited while the read is pending, so no edit is lost when it replaces the list.
+  rows.inert = true;
+  alarmRestoring = true;
+  let saved;
+  let profile;
+  try {
+    profile = await eel.getCurrentProfile()();
+    saved = (await loadAllSettings()).alarms;
+    // A switch in the middle of the read would pair one profile's alarms with another's name.
+    if (profile !== (await eel.getCurrentProfile()())) throw new Error("Profile changed while reading alarms");
+  } catch (error) {
+    console.error("Failed to load alarms:", error);
+    if (request === alarmRestoreId) {
+      alarmRestoring = false;
+      rows.textContent = "Could not load this profile's alarms. Trying again.";
+    }
+    return;
+  }
+  if (request !== alarmRestoreId) return;
+  alarmRestoring = false;
+  // An imported profile can hold anything, so keep only entries that can be shown.
+  alarmList = (Array.isArray(saved) ? saved : [])
+    .filter((alarm) => alarm && typeof alarm === "object" && typeof alarm.id === "string" && alarm.id && Number.isFinite(alarm.duration) && alarm.duration > 0)
+    .map((alarm) => ({
+      ...alarm,
+      name: typeof alarm.name === "string" ? alarm.name : "Alarm",
+      keybind: typeof alarm.keybind === "string" ? alarm.keybind : "",
+    }));
+  alarmProfile = profile;
+  alarmsLoaded = true;
+  try {
+    renderAlarmRows();
+  } catch (error) {
+    // Stay locked and try again from the status poll rather than showing half a list.
+    console.error("Failed to show alarms:", error);
+    alarmsLoaded = false;
+    rows.textContent = "Could not show this profile's alarms. Trying again.";
+    return;
+  }
+  rows.inert = false;
+}
+
+function initializeAlarms() {
+  const panel = document.getElementById("tools-alarms-tab");
+  if (!panel || panel.dataset.ready) return;
+  panel.dataset.ready = "true";
+  panel.addEventListener("change", (event) => {
+    const row = event.target.closest("[data-alarm-id]");
+    if (row && event.target.dataset.field) onAlarmEdited(row);
+  });
+  panel.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-action]");
+    const row = button && button.closest("[data-alarm-id]");
+    if (row) runAlarmAction(button.dataset.action, row.dataset.alarmId);
+  });
+  restoreAlarms();
 }
 
 function switchHotbarBuffToolSlot(slot) {
@@ -736,41 +1388,90 @@ function switchHotbarBuffToolSlot(slot) {
   panel.classList.add("active");
 }
 
-function switchToolsTab(target) {
-  setActiveSubtab("activeToolsSubtab", target.id);
-  const selector = document.getElementById("tools-select");
-  if (selector) selector.remove();
+function renderNightHopStatus(status) {
+  const running = !!status?.running;
+  document.getElementById("night-hop-start").style.display = running ? "none" : "";
+  document.getElementById("night-hop-stop").style.display = running ? "" : "none";
+  const message = document.getElementById("night-hop-message");
+  if (running) message.textContent = "Hopping servers until one is night";
+  else if (message.textContent.startsWith("Hopping")) message.textContent = "Stopped";
+}
 
-  Array.from(document.getElementsByClassName("tools-tab-item")).forEach((x) => {
-    x.classList.remove("active");
-    const panel = document.getElementById(`${x.id}-tab`);
-    if (panel) panel.style.display = "none";
-  });
-
-  target.classList.add("active");
-  target.innerHTML = `<div class = "select-indicator" id = "tools-select"></div>` + target.innerHTML;
-
-  const tab = document.getElementById(`${target.id}-tab`);
-  if (tab) {
-    tab.style.display = "block";
-    tab.scrollTo(0, 0);
+async function refreshNightHopStatus() {
+  if (!window.eel || typeof eel.getNightHopStatus !== "function") return;
+  try {
+    renderNightHopStatus(await eel.getNightHopStatus()());
+  } catch (error) {
+    console.error("Failed to read Night Hop status:", error);
   }
 }
 
-function loadTools() {
+async function startNightHopTool() {
+  const result = await eel.startNightHopTool()();
+  if (!result.ok) document.getElementById("night-hop-message").textContent = result.message;
+  await refreshNightHopStatus();
+}
+
+async function stopNightHopTool() {
+  await eel.stop()();
+  await refreshNightHopStatus();
+}
+
+function switchToolsTab(target) {
+  switchSubtab("tools", target);
+}
+
+//each tool's status refreshes every second, but only while its panel is on screen
+const TOOL_STATUS_POLLERS = [
+  ["tools-autoclicker-tab", refreshAutoClickerStatus],
+  ["tools-hotbar-buff-tab", refreshHotbarBuffStatus],
+  ["tools-alarms-tab", refreshAlarmStatus],
+  ["tools-auto-gifted-basic-bee-tab", refreshAutoGiftedBasicBeeStatus],
+  ["tools-night-hop-tab", refreshNightHopStatus],
+  ["tools-ssa-roller-tab", refreshSsaRollerStatus],
+  ["tools-mutation-rolling-tab", refreshMutationRollingStatus],
+];
+const toolStatusTimers = {};
+
+//call after the main tab or tools subtab changes
+function syncToolStatusPollers() {
+  for (const [panelId, refresh] of TOOL_STATUS_POLLERS) {
+    const visible = !!document.getElementById(panelId)?.offsetParent;
+    if (visible && !toolStatusTimers[panelId]) {
+      refresh();
+      toolStatusTimers[panelId] = setInterval(refresh, 1000);
+    } else if (!visible && toolStatusTimers[panelId]) {
+      clearInterval(toolStatusTimers[panelId]);
+      delete toolStatusTimers[panelId];
+    }
+  }
+}
+
+async function loadTools() {
   syncToolSessionState();
   refreshToolStopHotkey();
   initializeAutoClickerTool();
   initializeBondTreatCalculator();
   initializeTicketPriceCalculator();
   initializeAutoGiftedBasicBeeTool();
+  initializeSsaRollerTool();
+  initializeMutationRollingTool();
   initializeHotbarBuffTool();
+  initializeAlarms();
 
   switchToolsTab(
     document.getElementById(getActiveSubtab("activeToolsSubtab", "tools-autoclicker"))
   );
+  syncToolStatusPollers();
+  //last, so a failed settings read leaves the tools working
+  loadInputs(await loadAllSettings());
 }
 
 $("#tools-placeholder")
   .load("../htmlImports/tabs/tools.html", loadTools)
-  .on("click", ".tools-tab-item", (event) => switchToolsTab(event.currentTarget));
+  .on("click", ".tools-tab-item", (event) => {
+    switchToolsTab(event.currentTarget);
+    syncToolStatusPollers();
+  });
+//runs after the sidebar's own switchTab handler, which tab.js registers first
+$("#tabs-placeholder").on("click", ".sidebar-item", syncToolStatusPollers);

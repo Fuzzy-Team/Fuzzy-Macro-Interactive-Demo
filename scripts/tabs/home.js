@@ -4,72 +4,76 @@ Home Tab
 =============================================
 */
 
-//use a python function to open the link in the user's actual browser
-function ahref(link) {
-  eel.openLink(link);
+//show the start/stop button for a run state (0 = stopping, 2 = running, 3 = stopped, 4 = reconnecting, 6 = paused)
+function renderRunButtons(runState, settings) {
+  const startKey = settings.start_keybind || "F1";
+  const pauseKey = settings.pause_keybind || "F2";
+  const stopKey = settings.stop_keybind || "F3";
+  const startBtn = document.getElementById("start-btn");
+  const stopBtn = document.getElementById("stop-btn");
+
+  if (runState === 2) {
+    // Running: show Stop button
+    if (startBtn) startBtn.classList.add("d-none");
+    if (stopBtn) {
+      stopBtn.classList.remove("d-none");
+      stopBtn.disabled = false;
+      stopBtn.textContent = `Stop [${stopKey}]`;
+    }
+  } else if (runState === 0) {
+    // Stopping: keep controls disabled until backend cleanup finishes
+    if (startBtn) startBtn.classList.add("d-none");
+    if (stopBtn) {
+      stopBtn.classList.remove("d-none");
+      stopBtn.disabled = true;
+      stopBtn.textContent = "Stopping...";
+    }
+  } else if (runState === 1) {
+    // Start requested: the backend is still opening Roblox and setting up, so
+    // keep Start hidden and Stop available instead of reverting to Start.
+    if (startBtn) startBtn.classList.add("d-none");
+    if (stopBtn) {
+      stopBtn.classList.remove("d-none");
+      stopBtn.disabled = false;
+      stopBtn.textContent = `Starting... Stop [${stopKey}]`;
+    }
+  } else if (runState === 4) {
+    // Reconnecting: the supervisor still owns the session, so Start must stay
+    // hidden and Stop must remain available until the macro is running again.
+    if (startBtn) startBtn.classList.add("d-none");
+    if (stopBtn) {
+      stopBtn.classList.remove("d-none");
+      stopBtn.disabled = false;
+      stopBtn.textContent = `Reconnecting... Stop [${stopKey}]`;
+    }
+  } else if (runState === 6) {
+    // Paused: show Unpause button
+    if (startBtn) {
+      startBtn.classList.remove("d-none");
+      startBtn.classList.remove("active");
+      startBtn.disabled = false;
+      startBtn.textContent = `Unpause [${pauseKey}]`;
+    }
+    if (stopBtn) stopBtn.classList.add("d-none");
+  } else {
+    // Stopped: show Start button only
+    if (startBtn) {
+      startBtn.classList.remove("d-none");
+      startBtn.classList.remove("active");
+      startBtn.disabled = false;
+      startBtn.textContent = `Start [${startKey}]`;
+    }
+    if (stopBtn) stopBtn.classList.add("d-none");
+  }
 }
 
 //update the button text with current keybinds and state
 async function updateStartButtonText() {
   const settings = await loadAllSettings();
-  const startKey = settings.start_keybind || "F1";
-  const pauseKey = settings.pause_keybind || "F2";
-  const stopKey = settings.stop_keybind || "F3";
-
-  // Check current run state
   try {
-    const runState = await eel.getRunState()();
-    // 0 = stopping, 2 = running, 3 = stopped, 6 = paused
-
-    const startBtn = document.getElementById("start-btn");
-    const stopBtn = document.getElementById("stop-btn");
-    // const pauseBtn = document.getElementById("pause-btn");
-
-    if (runState === 2) {
-      // Running: show Stop button
-      if (startBtn) startBtn.classList.add("d-none");
-      if (stopBtn) {
-        stopBtn.classList.remove("d-none");
-        stopBtn.disabled = false;
-        stopBtn.textContent = `Stop [${stopKey}]`;
-      }
-    } else if (runState === 0) {
-      // Stopping: keep controls disabled until backend cleanup finishes
-      if (startBtn) startBtn.classList.add("d-none");
-      if (stopBtn) {
-        stopBtn.classList.remove("d-none");
-        stopBtn.disabled = true;
-        stopBtn.textContent = "Stopping...";
-      }
-    } else if (runState === 6) {
-      // Paused: show Unpause button
-      if (startBtn) {
-        startBtn.classList.remove("d-none");
-        startBtn.classList.remove("active");
-        startBtn.disabled = false;
-        startBtn.textContent = `Unpause [${pauseKey}]`;
-      }
-      if (stopBtn) stopBtn.classList.add("d-none");
-    } else {
-      // Stopped: show Start button only
-      if (startBtn) {
-        startBtn.classList.remove("d-none");
-        startBtn.classList.remove("active");
-        startBtn.disabled = false;
-        startBtn.textContent = `Start [${startKey}]`;
-      }
-      if (stopBtn) stopBtn.classList.add("d-none");
-    }
+    renderRunButtons(await eel.getRunState()(), settings);
   } catch (error) {
-    // Fallback to just showing start button
-    const startBtn = document.getElementById("start-btn");
-    if (startBtn) {
-      startBtn.classList.remove("d-none");
-      startBtn.disabled = false;
-      startBtn.textContent = `Start [${startKey}]`;
-    }
-    const stopBtn = document.getElementById("stop-btn");
-    if (stopBtn) stopBtn.classList.add("d-none");
+    renderRunButtons(3, settings); // run state unknown: show the start button
   }
 }
 
@@ -77,72 +81,70 @@ async function updateStartButtonText() {
 eel.expose(toggleStartStop);
 async function toggleStartStop() {
   const settings = await loadAllSettings();
-  const startKey = settings.start_keybind || "F1";
-  const pauseKey = settings.pause_keybind || "F2";
-  const stopKey = settings.stop_keybind || "F3";
-
-  // Check current run state
   try {
-    const runState = await eel.getRunState()();
-    // 0 = stopping, 2 = running, 3 = stopped, 6 = paused
-
-    const startBtn = document.getElementById("start-btn");
-    const stopBtn = document.getElementById("stop-btn");
-    // const pauseBtn = document.getElementById("pause-btn");
-
-    if (runState === 2) {
-      // Running: show Stop button
-      if (startBtn) startBtn.classList.add("d-none");
-      if (stopBtn) {
-        stopBtn.classList.remove("d-none");
-        stopBtn.disabled = false;
-        stopBtn.textContent = `Stop [${stopKey}]`;
-      }
-    } else if (runState === 0) {
-      // Stopping: keep controls disabled until backend cleanup finishes
-      if (startBtn) startBtn.classList.add("d-none");
-      if (stopBtn) {
-        stopBtn.classList.remove("d-none");
-        stopBtn.disabled = true;
-        stopBtn.textContent = "Stopping...";
-      }
-    } else if (runState === 6) {
-      // Paused: show Unpause button
-      if (startBtn) {
-        startBtn.classList.remove("d-none");
-        startBtn.classList.remove("active");
-        startBtn.disabled = false;
-        startBtn.textContent = `Unpause [${pauseKey}]`;
-      }
-      if (stopBtn) stopBtn.classList.add("d-none");
-    } else {
-      // Stopped: show Start button only
-      if (startBtn) {
-        startBtn.classList.remove("d-none");
-        startBtn.classList.remove("active");
-        startBtn.disabled = false;
-        startBtn.textContent = `Start [${startKey}]`;
-      }
-      if (stopBtn) stopBtn.classList.add("d-none");
-    }
-
+    renderRunButtons(await eel.getRunState()(), settings);
     return true; // Success
   } catch (error) {
     return false;
   }
 }
 
+// Match the backend's 100-entry history (app.py) so the log DOM cannot grow all session.
+const MAX_LOG_ENTRIES = 100;
+
 eel.expose(log);
 function log(time = "", msg = "", color = "") {
-  document.getElementById("log");
   let timeText = "";
   if (time) timeText = `[${time}]`;
-  const html = `
-    <div class = "log-msg"><span style="background-color: #${color}; align-self: start"></span>${timeText} ${msg}</div>
-    `;
   const logs = document.getElementById("logs");
-  logs.innerHTML += html;
-  logs.scrollTop = logs.scrollHeight;
+  if (!logs) return;
+
+  const logEntry = document.createElement("div");
+  logEntry.className = "log-msg";
+  logEntry.innerHTML = `<span style="background-color: #${color}; align-self: start"></span>`;
+  // Python joins title and description with <br>; everything else is plain text.
+  logEntry.append(`${timeText} `);
+  msg.split("<br>").forEach((part, i) => {
+    if (i) logEntry.append(document.createElement("br"));
+    logEntry.append(part);
+  });
+  logs.appendChild(logEntry);
+  while (logs.childElementCount > MAX_LOG_ENTRIES) {
+    logs.firstElementChild.remove();
+  }
+
+  filterLogs();
+  if (!logEntry.hidden) logs.scrollTop = logs.scrollHeight;
+}
+
+function getLogSearchTerms() {
+  const input = document.getElementById("log-search-input");
+  return (input?.value || "")
+    .toLocaleLowerCase()
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function filterLogs() {
+  const logs = document.getElementById("logs");
+  if (!logs) return;
+
+  const terms = getLogSearchTerms();
+  const entries = Array.from(logs.querySelectorAll(".log-msg"));
+  let matchCount = 0;
+
+  entries.forEach((entry) => {
+    const text = entry.textContent.toLocaleLowerCase();
+    const matches = terms.every((term) => text.includes(term));
+    entry.hidden = !matches;
+    if (matches) matchCount += 1;
+  });
+
+  const status = document.getElementById("log-search-status");
+  if (status) {
+    status.textContent = terms.length ? `${matchCount} of ${entries.length}` : "";
+  }
 }
 
 //returns a html string for the task
@@ -194,14 +196,19 @@ async function updateMacroMode() {
       // Only update if the value actually differs to prevent unnecessary DOM updates
       if (macroModeDropdown.value !== currentValue) {
         macroModeDropdown.value = currentValue;
+        refreshVicHopStats();
       }
     }
   }, 50);
 }
 
 async function loadTasks() {
+  if (!document.getElementById("task-list")) return;
   const setdat = await loadAllSettings();
   let out = "";
+  const planterTimerContainer = document.getElementById("planter-timers-container");
+  const plantersVisible = (setdat.macro_mode || "normal") === "normal" && Number(setdat["planters_mode"]) > 0;
+  if (planterTimerContainer && !plantersVisible) planterTimerContainer.classList.remove("show");
 
   // Update macro mode dropdown to match current settings (only if user is not actively changing it)
   const macroModeDropdown = document.getElementById("macro_mode");
@@ -211,6 +218,13 @@ async function loadTasks() {
     if (macroModeDropdown.value !== currentValue) {
       macroModeDropdown.value = currentValue;
     }
+  }
+
+  if (setdat.macro_mode === "alt") {
+    out += taskHTML("Alt Mode", "Gathers the host-assigned field indefinitely");
+    out += taskHTML("Host Controlled", "The host assigns the field before every Alt Mode run");
+    document.getElementById("task-list").innerHTML = out;
+    return;
   }
 
   // Check if field-only mode is enabled
@@ -251,7 +265,7 @@ async function loadTasks() {
       const fieldName = taskId.replace("gather_", "").replace("_", " ");
       out += taskHTML(
         `Gather ${gatherIndex}`,
-        `${fieldEmojis[fieldName.replaceAll(" ", "_")]} ${fieldName}`
+        `${fieldEmojis[fieldName.replaceAll(" ", "_")]} ${escapeHtml(fieldName)}`
       );
       gatherIndex++;
     }
@@ -270,6 +284,11 @@ async function loadTasks() {
       { key: "honey_bee_quest", name: "Honey Bee Quest", emoji: "🐝" },
       { key: "bucko_bee_quest", name: "Bucko Bee Quest", emoji: "🏴‍☠️" },
       { key: "riley_bee_quest", name: "Riley Bee Quest", emoji: "🎸" },
+      { key: "panda_bear_quest", name: "Panda Bear Quest", emoji: "🐻" },
+      { key: "science_bear_quest", name: "Science Bear Quest", emoji: "🐻" },
+      { key: "mother_bear_quest", name: "Mother Bear Quest", emoji: "🐻" },
+      { key: "onett_quest", name: "Onett Quest", emoji: "🐻" },
+      { key: "spirit_bear_quest", name: "Spirit Bear Quest", emoji: "🐻" },
       { key: "polar_bear_quest", name: "Polar Bear Quest", emoji: "🐻" },
       { key: "brown_bear_quest", name: "Brown Bear Quest", emoji: "🐻" },
       { key: "black_bear_quest", name: "Black Bear Quest", emoji: "🐻" },
@@ -286,7 +305,13 @@ async function loadTasks() {
     return;
   }
 
-  // Check if bug-run-only mode is enabled
+  // Show the dedicated server-hopping mode.
+  if (setdat.macro_mode === "vic") {
+    out += taskHTML("Vic Hop Mode", "Search public servers for night and hunt Vicious Bee");
+    document.getElementById("task-list").innerHTML = out;
+    return;
+  }
+
   if (setdat.macro_mode === "bug") {
     out += taskHTML("Bug Run Mode", "🐞 Doing bug runs only (including bosses)");
 
@@ -310,7 +335,7 @@ async function loadTasks() {
     for (const taskId of bugOnlyTasks) {
       if (taskId === "ant_challenge") {
         const emoji = killEmojis["ant_challenge"] || "";
-        out += taskHTML("Kill", `${emoji} Ant Challenge`);
+        out += taskHTML("Collect", `${emoji} Ant Challenge`);
       } else if (taskId === "stinger_hunt") {
         const emoji = killEmojis["stinger_hunt"] || "";
         out += taskHTML("Kill", `${emoji} Stinger Hunt`);
@@ -326,8 +351,21 @@ async function loadTasks() {
     return;
   }
 
+  // Boost and Resources modes show only their own task types (same rule as the macro loop)
+  const boosters = ["collect_blue_booster", "collect_red_booster", "collect_mountain_booster"];
+  const modeRunsTask = {
+    boost: (id) => id.startsWith("gather_") || id === "auto_field_boost" || boosters.includes(id),
+    resources: (id) =>
+      id.startsWith("kill_") || id.startsWith("collect_") || ["ant_challenge", "stinger_hunt", "mondo_buff"].includes(id),
+  }[setdat.macro_mode];
+  if (setdat.macro_mode === "boost") {
+    out += taskHTML("Boost Mode", "🚀 Boosters, boost buffs and gathering only");
+  } else if (setdat.macro_mode === "resources") {
+    out += taskHTML("Resources Mode", "📦 Kills and collects only");
+  }
+
   // Get priority order from settings, or use default order if not set
-  const priorityOrder = setdat.task_priority_order || [];
+  const priorityOrder = (setdat.task_priority_order || []).filter((id) => !modeRunsTask || modeRunsTask(id));
 
   // Helper function to check if a task is enabled and get its display info
   function getTaskDisplayInfo(taskId) {
@@ -340,14 +378,14 @@ async function loadTasks() {
           return {
             enabled: true,
             title: `Gather ${i + 1}`,
-            desc: `${emoji} ${fieldName}`,
+            desc: `${emoji} ${escapeHtml(fieldName)}`,
           };
         }
       }
       return { enabled: false };
     }
 
-    if (taskId.startsWith("collect_")) {
+    if (taskId.startsWith("collect_") && !boosters.includes(taskId)) {
       const collectName = taskId.replace("collect_", "");
 
       // Handle special cases
@@ -366,7 +404,7 @@ async function loadTasks() {
         if (!setdat.sticker_stack) return { enabled: false };
         return {
           enabled: true,
-          title: "Collect Buff",
+          title: "Boost",
           desc: toImgArray(stickerStackIcon).join("<br>"),
         };
       }
@@ -424,11 +462,21 @@ async function loadTasks() {
       };
     }
 
+    if (taskId.startsWith("badge_")) {
+      const badgeName = taskId.replace("badge_", "");
+      if (!setdat[`${badgeName}_badge`]) return { enabled: false };
+      return {
+        enabled: true,
+        title: "Badge",
+        desc: `🏅 ${toTitleCase(badgeName.replaceAll("_", " "))}`,
+      };
+    }
+
     // Special tasks
     if (taskId === "blender") {
       if (!setdat.blender_enable) return { enabled: false };
       const selectedBlenderItems = {};
-      const blenderItemSlots = 5;
+      const blenderItemSlots = setdat.blender_slots;
       for (let i = 1; i <= blenderItemSlots; i++) {
         const item = setdat[`blender_item_${i}`]?.replaceAll(" ", "_");
         if (item == "none" || !item) continue;
@@ -456,8 +504,8 @@ async function loadTasks() {
       if (!setdat.mondo_buff) return { enabled: false };
       return {
         enabled: true,
-        title: "Collect",
-        desc: `${collectEmojis.mondo_buff || ""} ${toTitleCase("mondo buff")}`,
+        title: "Kill",
+        desc: `${collectEmojis.mondo_buff || ""} ${toTitleCase("mondo")}`,
       };
     }
 
@@ -474,7 +522,7 @@ async function loadTasks() {
       if (!setdat.Auto_Field_Boost) return { enabled: false };
       return {
         enabled: true,
-        title: "Collect Buff",
+        title: "Boost",
         desc: `${collectEmojis.Auto_Field_Boost || ""} ${toTitleCase(
           "auto field boost"
         )}`,
@@ -485,7 +533,7 @@ async function loadTasks() {
       if (!setdat.ant_challenge) return { enabled: false };
       return {
         enabled: true,
-        title: "Kill",
+        title: "Collect",
         desc: `${killEmojis.ant_challenge || ""} ${toTitleCase(
           "ant challenge"
         )}`,
@@ -503,7 +551,7 @@ async function loadTasks() {
       const emoji = fieldBoosterEmojis[boosterName] || "";
       return {
         enabled: true,
-        title: "Collect Buff",
+        title: "Boost",
         desc: `${emoji} ${toTitleCase(boosterName.replaceAll("_", " "))}`,
       };
     }
@@ -523,7 +571,7 @@ async function loadTasks() {
             const field = setdat.fields[i];
             out += taskHTML(
               `Gather ${i + 1}`,
-              `${fieldEmojis[field.replaceAll(" ", "_")]} ${field}`
+              `${fieldEmojis[field.replaceAll(" ", "_")]} ${escapeHtml(field)}`
             );
           }
         }
@@ -535,7 +583,7 @@ async function loadTasks() {
         }
       }
     }
-  } else {
+  } else if (!modeRunsTask) {
     // Fallback to old order for non-gather tasks if no priority order is set
     //load quest givers
     for (const [k, v] of Object.entries(questGiverEmojis)) {
@@ -554,7 +602,7 @@ async function loadTasks() {
     //blender
     if (setdat["blender_enable"]) {
       const selectedBlenderItems = {};
-      const blenderItemSlots = 5;
+      const blenderItemSlots = setdat.blender_slots;
       for (let i = 1; i <= blenderItemSlots; i++) {
         const item = setdat[`blender_item_${i}`]?.replaceAll(" ", "_");
         if (item == "none" || !item) continue;
@@ -596,7 +644,7 @@ async function loadTasks() {
       if (setdat.fields_enabled[i]) {
         const field = setdat.fields[i];
         const emoji = fieldEmojis[field.replaceAll(" ", "_")] || "";
-        out += taskHTML(`Gather ${i + 1}`, `${emoji} ${field}`);
+        out += taskHTML(`Gather ${i + 1}`, `${emoji} ${escapeHtml(field)}`);
       }
     }
   }
@@ -632,10 +680,7 @@ async function loadTasks() {
         `;
   }
 
-  const planterTimerContainer = document.getElementById(
-    "planter-timers-container"
-  );
-  if (setdat["planters_mode"]) {
+  if (planterTimerContainer && plantersVisible) {
     planterTimerContainer.classList.add("show");
     let planterData;
     const planterContainer =
@@ -684,52 +729,9 @@ function closeWindow() {
 async function checkAndUpdateButtonState() {
   try {
     const runState = await eel.getRunState()();
-    // 0 = stopping, 2 = running, 3 = stopped, 6 = paused
-
-    const settings = await loadAllSettings();
-    const startKey = settings.start_keybind || "F1";
-    const pauseKey = settings.pause_keybind || "F2";
-    const stopKey = settings.stop_keybind || "F3";
-
-    const startBtn = document.getElementById("start-btn");
-    const stopBtn = document.getElementById("stop-btn");
-    // const pauseBtn = document.getElementById("pause-btn");
-
-    if (runState === 2) {
-      // Running: show Stop button
-      if (startBtn) startBtn.classList.add("d-none");
-      if (stopBtn) {
-        stopBtn.classList.remove("d-none");
-        stopBtn.disabled = false;
-        stopBtn.textContent = `Stop [${stopKey}]`;
-      }
-    } else if (runState === 0) {
-      // Stopping: keep controls disabled until backend cleanup finishes
-      if (startBtn) startBtn.classList.add("d-none");
-      if (stopBtn) {
-        stopBtn.classList.remove("d-none");
-        stopBtn.disabled = true;
-        stopBtn.textContent = "Stopping...";
-      }
-    } else if (runState === 6) {
-      // Paused: show Unpause button
-      if (startBtn) {
-        startBtn.classList.remove("d-none");
-        startBtn.classList.remove("active");
-        startBtn.disabled = false;
-        startBtn.textContent = `Unpause [${pauseKey}]`;
-      }
-      if (stopBtn) stopBtn.classList.add("d-none");
-    } else {
-      // Stopped: show Start button only
-      if (startBtn) {
-        startBtn.classList.remove("d-none");
-        startBtn.classList.remove("active");
-        startBtn.disabled = false;
-        startBtn.textContent = `Start [${startKey}]`;
-      }
-      if (stopBtn) stopBtn.classList.add("d-none");
-    }
+    // keybind and macro mode changes reload settings, which refreshes this cache
+    const settings = cachedSettings;
+    renderRunButtons(runState, settings);
 
     // Update field-only mode dropdown to match current settings
     const macroModeDropdown = document.getElementById("macro_mode");
@@ -737,6 +739,7 @@ async function checkAndUpdateButtonState() {
       const currentValue = settings.macro_mode || "normal";
       if (macroModeDropdown.value !== currentValue) {
         macroModeDropdown.value = currentValue;
+        refreshVicHopStats();
       }
     }
   } catch (error) {
@@ -765,77 +768,21 @@ $("#home-placeholder")
       console.error("Error loading recent logs:", error);
     }
 
+    const logSearchInput = document.getElementById("log-search-input");
+    if (logSearchInput) logSearchInput.addEventListener("input", filterLogs);
+
     // Initialize macro mode dropdown
     const settings = await loadAllSettings();
     const macroModeDropdown = document.getElementById("macro_mode");
     if (macroModeDropdown && !isUserChangingMode) {
       const currentValue = settings.macro_mode || "normal";
       macroModeDropdown.value = currentValue;
+      await refreshVicHopStats();
     }
 
     // Start checking button state every 500ms
-    buttonStateInterval = setInterval(checkAndUpdateButtonState, 500);
+    if (!buttonStateInterval) buttonStateInterval = setInterval(checkAndUpdateButtonState, 500);
   }) //load home tab
-  .on("unload", () => {
-    // Stop polling when tab is unloaded
-    if (buttonStateInterval) {
-      clearInterval(buttonStateInterval);
-      buttonStateInterval = null;
-    }
-  })
-  .on("click", "#log-btn", (event) => {
-    //log button
-    const result = purpleButtonToggle(event.currentTarget, [
-      "Simple",
-      "Detailed",
-    ]);
-    document.getElementById("log-type").innerText = result;
-  })
-  .on("click", "#start-btn", async (event) => {
-    const settings = await loadAllSettings();
-    const pauseKey = settings.pause_keybind || "F2";
-    const stopKey = settings.stop_keybind || "F3";
-    const runState = await eel.getRunState()();
-    const startBtn = document.getElementById("start-btn");
-    const stopBtn = document.getElementById("stop-btn");
-
-    if (runState === 6) {
-      // Paused -> resume
-      await eel.resume()();
-      // Update button state optimistically (show stop button immediately)
-      if (startBtn) startBtn.classList.add("d-none");
-      if (stopBtn) {
-        stopBtn.classList.remove("d-none");
-        stopBtn.disabled = false;
-        stopBtn.textContent = `Stop [${stopKey}]`;
-      }
-    } else {
-      // Stopped -> start
-      const result = await eel.start()();
-      if (result && result.ok === false) {
-        return;
-      }
-      // Update button state optimistically (show stop button immediately)
-      if (startBtn) startBtn.classList.add("d-none");
-      if (stopBtn) {
-        stopBtn.classList.remove("d-none");
-        stopBtn.disabled = false;
-        stopBtn.textContent = `Stop [${stopKey}]`;
-      }
-    }
-  })
-  .on("click", "#stop-btn", async (event) => {
-    //stop button - stops the macro completely
-    const startBtn = document.getElementById("start-btn");
-    const stopBtn = document.getElementById("stop-btn");
-    if (startBtn) startBtn.classList.add("d-none");
-    if (stopBtn) {
-      stopBtn.classList.remove("d-none");
-      stopBtn.disabled = true;
-      stopBtn.textContent = "Stopping...";
-    }
-    await eel.stop()();
-  })
   // .on("click", "#pause-btn", async (event) => {
   //   //pause/resume button - toggle between pause and resume
   //   const runState = await eel.getRunState()();
@@ -847,15 +794,6 @@ $("#home-placeholder")
   //     eel.resume();
   //   }
   // })
-  .on("click", "#update-btn", async (event) => {
-    //start button
-    if (!event.currentTarget.classList.contains("active")) {
-      purpleButtonToggle(event.currentTarget, ["Reset demo", "Resetting"]);
-      event.currentTarget.disabled = true;
-      if (window.updateProgress) window.updateProgress(0, "Resetting demo");
-      await eel.update();
-    }
-  })
   .on("click", "#clear-timers-btn", async (event) => {
     const btn = event.currentTarget;
     if (btn.classList.contains("active")) return;
@@ -897,26 +835,10 @@ $("#home-placeholder")
       btn.classList.remove("active");
     }, 700);
   })
-  .on("change", "#macro_mode", async (event) => {
-    // Set flag to prevent updates during user interaction
-    isUserChangingMode = true;
-
-    try {
-      // Handle macro mode dropdown
-      const selectedValue = event.currentTarget.value;
-
-      await eel.saveGeneralSetting("macro_mode", selectedValue);
-
-      // Small delay before reloading tasks to ensure backend is updated
-      await new Promise((resolve) => setTimeout(resolve, 10));
-
-      // Reload tasks to reflect the change
-      await loadTasks();
-    } finally {
-      // Clear the flag after a short delay to allow any pending updates
-      setTimeout(() => {
-        isUserChangingMode = false;
-      }, 100);
+  .on("click", ".open-report-btn", async (event) => {
+    const opened = await eel.openInteractiveReport(event.currentTarget.dataset.kind)();
+    if (!opened) {
+      alert("The report could not be opened. Another program may be using port 8081.");
     }
   })
   .on("click", "#clear-logs-btn", async (event) => {
@@ -924,6 +846,7 @@ $("#home-placeholder")
       await eel.clearRecentLogs()();
       const logs = document.getElementById("logs");
       if (logs) logs.innerHTML = "";
+      filterLogs();
     }
   })
   .on("click", "#export-logs-btn", async (event) => {
@@ -961,3 +884,101 @@ $("#home-placeholder")
       alert("Failed to export logs.");
     }
   });
+
+//start/stop and the mode picker are on the Home tab with the sidebar, or in the top bar
+$(document)
+  .on("click", "#start-btn", async (event) => {
+    const settings = await loadAllSettings();
+    const stopKey = settings.stop_keybind || "F3";
+    const runState = await eel.getRunState()();
+    const startBtn = document.getElementById("start-btn");
+    const stopBtn = document.getElementById("stop-btn");
+
+    if (runState === 6) {
+      // Paused -> resume
+      await eel.resume()();
+      // Update button state optimistically (show stop button immediately)
+      if (startBtn) startBtn.classList.add("d-none");
+      if (stopBtn) {
+        stopBtn.classList.remove("d-none");
+        stopBtn.disabled = false;
+        stopBtn.textContent = `Stop [${stopKey}]`;
+      }
+    } else {
+      // Stopped -> start
+      const result = await eel.start()();
+      if (result && result.ok === false) {
+        alert(result.message);
+        return;
+      }
+      // Update button state optimistically (show stop button immediately)
+      if (startBtn) startBtn.classList.add("d-none");
+      if (stopBtn) {
+        stopBtn.classList.remove("d-none");
+        stopBtn.disabled = false;
+        stopBtn.textContent = `Stop [${stopKey}]`;
+      }
+    }
+  })
+  .on("click", "#stop-btn", async (event) => {
+    //stop button - stops the macro completely
+    const startBtn = document.getElementById("start-btn");
+    const stopBtn = document.getElementById("stop-btn");
+    if (startBtn) startBtn.classList.add("d-none");
+    if (stopBtn) {
+      stopBtn.classList.remove("d-none");
+      stopBtn.disabled = true;
+      stopBtn.textContent = "Stopping...";
+    }
+    await eel.stop()();
+  })
+  .on("change", "#macro_mode", async (event) => {
+    // Set flag to prevent updates during user interaction
+    isUserChangingMode = true;
+
+    try {
+      // Handle macro mode dropdown
+      const selectedValue = event.currentTarget.value;
+
+      await eel.saveGeneralSetting("macro_mode", selectedValue)();
+
+      // Reload tasks to reflect the change
+      await loadTasks();
+      await refreshVicHopStats();
+    } finally {
+      // Clear the flag after a short delay to allow any pending updates
+      setTimeout(() => {
+        isUserChangingMode = false;
+      }, 100);
+    }
+  });
+
+
+async function refreshVicHopStats() {
+  const panel = document.getElementById("vic-hop-stats");
+  if (!panel) return;
+  const visible = document.getElementById("macro_mode")?.value === "vic";
+  panel.classList.toggle("d-none", !visible);
+  document.getElementById("planter-timers-container")?.classList.toggle("d-none", visible);
+  if (!visible) return;
+  try {
+    const rows = await eel.getVicHopStats()();
+    const body = document.getElementById("vic-hop-stats-body");
+    if (!body) return;
+    body.replaceChildren(...rows.map(values => {
+      const row = document.createElement("tr");
+      values.forEach((value, index) => {
+        const cell = document.createElement(index === 0 ? "th" : "td");
+        if (index === 0) cell.scope = "row";
+        cell.textContent = String(value);
+        cell.style.padding = "0.35rem 0.75rem";
+        cell.style.textAlign = index === 0 ? "left" : "right";
+        row.appendChild(cell);
+      });
+      return row;
+    }));
+  } catch (error) {
+    console.warn("Could not refresh Vic Hop statistics", error);
+  }
+}
+setInterval(refreshVicHopStats, 5000);

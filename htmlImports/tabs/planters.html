@@ -1,17 +1,20 @@
-<div style="margin-left: auto; height: 10%; margin-top: 1.5rem; width: 18%; margin-right: 1rem;">
-    <input type="range" min="0" max="2" style="width: 100%;" class="slider" oninput="changePlanterMode()" id = "planters_mode">
-    <div style="display: flex; justify-content: space-between; width: 100%; font-size: 1.02rem;">
-        <div>Off</div>
-        <div>Manual</div>
-        <div>Auto</div>
+<div class="page planters-page">
+<div class="sub-nav-bar">
+    <label for="planters_mode" class="sub-nav-label">Planter mode</label>
+    <div class="planter-mode">
+        <input type="range" min="0" max="2" class="slider" oninput="changePlanterMode()" id = "planters_mode">
+        <div class="planter-mode-labels">
+            <span>Off</span>
+            <span>Manual</span>
+            <span>Auto</span>
+        </div>
     </div>
 </div>
-
-<div class="tab-right" style="margin-top: 4rem;">
+<div class="sub-tab-panel active">
     <div id = "planters-off" class="planter-tab tab-main" style="display: none;">
         <div class="poppins-medium standard-container" style="flex-direction: column; padding-top: 2rem; align-items: center; justify-content: center; text-align: center;">
             <h2 style="margin-bottom: 1rem;">Planters are Off</h2>
-            <p style="font-weight:500; font-size:1.1rem; color: #adb4bc; max-width: 80%;">The macro will not harvest or plant any planters.<br>Move the slider above to <b>Manual</b> or <b>Auto</b> to enable planter management.</p>
+            <p style="font-weight:500; font-size:1.1rem; color: #adb4bc; max-width: 80%;">The macro will not harvest or plant any planters.<br>Move the slider <span class="planter-mode-where">above</span> to <b>Manual</b> or <b>Auto</b> to enable planter management.</p>
             <div style="margin-top: 2rem; opacity: 0.5;">
                 <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-pause-circle"><circle cx="12" cy="12" r="10"></circle><line x1="10" y1="15" x2="10" y2="9"></line><line x1="14" y1="15" x2="14" y2="9"></line></svg>
             </div>
@@ -131,6 +134,28 @@
                 </form>
             <form style="display: flex; align-items:flex-start; justify-content: space-between; padding-right: 5%; margin-top:1rem">
                 <div style="width: 70%;">
+                    <label for="auto_drops_monthly_waxes">Monthly Waxes</label>
+                    <p>Plant the planter and field pairs that drop a Caustic or Swirled Wax when their cooldown is up. These go before the other planters and grow fully. Uses the planters and fields allowed below.</p>
+                    <p id="auto_drops_monthly_waxes_hint" style="display: none; color: #6b7280;">Select a planter below that gives this drop to turn it on.</p>
+                </div>
+                <label class="checkbox-container" style="margin-top: 0.6rem;">
+                    <input type="checkbox" id="auto_drops_monthly_waxes" data-setting-id="planter_monthly_waxes" onchange="savePlanterDropSetting(this)">
+                    <span class="checkmark"></span>
+                </label>
+            </form>
+            <form style="display: flex; align-items:flex-start; justify-content: space-between; padding-right: 5%; margin-top:1rem">
+                <div style="width: 70%;">
+                    <label for="auto_drops_bonus_loot">Bonus Loot</label>
+                    <p>Plant the pairs and field orders that drop other loot, like Glue, Oil, Blue Extract and Neonberries, when their cooldown is up. These go before the other planters and grow fully. Uses the planters and fields allowed below.</p>
+                    <p id="auto_drops_bonus_loot_hint" style="display: none; color: #6b7280;">Select a planter below that gives this drop to turn it on.</p>
+                </div>
+                <label class="checkbox-container" style="margin-top: 0.6rem;">
+                    <input type="checkbox" id="auto_drops_bonus_loot" data-setting-id="planter_bonus_loot" onchange="savePlanterDropSetting(this)">
+                    <span class="checkmark"></span>
+                </label>
+            </form>
+            <form style="display: flex; align-items:flex-start; justify-content: space-between; padding-right: 5%; margin-top:1rem">
+                <div style="width: 70%;">
                     <label>Auto Harvest</label>
                     <p>Let the macro decide when to harvest planters for optimal nectar maintenance. Overrides the 'Harvest Every X Hours' setting</p>
                 </div>
@@ -145,7 +170,21 @@
                     <p>Maximum number of planters that can be placed at any time</p>
                 </div>
                 <input type="text" id="auto_max_planters" style="width: 8rem; margin-top: 0.6rem;" class="poppins-regular textbox" data-input-type="int" data-input-limit="1" onkeypress="return textboxRestriction(this, event)" onchange="saveSetting(this, 'profile')">
-            </form> 
+            </form>
+            <form style="display: flex; align-items:flex-start; justify-content: space-between; padding-right: 5%; margin-top: 1rem;">
+                <div style="width: 70%;">
+                    <label for="auto_degradation_weight">Degradation Weight</label>
+                    <p>When choosing a field, count its degradation this many times worse, so planters spread across more fields for more loot. Doesn't change how long planters grow</p>
+                </div>
+                <input type="text" id="auto_degradation_weight" style="width: 8rem; margin-top: 0.6rem;" class="poppins-regular textbox" data-input-type="float" data-input-limit="4" onkeypress="return textboxRestriction(this, event)" onchange="saveSetting(this, 'profile')">
+            </form>
+            <form style="display: flex; align-items:flex-start; justify-content: space-between; padding-right: 5%; margin-top: 1rem;">
+                <div style="width: 70%;">
+                    <label for="auto_upkeep_nectars">Nectars to Upkeep</label>
+                    <p>How many nectars from the top of the Nectar Priority list get planters (1-5). Lower it if you can't keep all 5 up</p>
+                </div>
+                <input type="text" id="auto_upkeep_nectars" style="width: 8rem; margin-top: 0.6rem;" class="poppins-regular textbox" data-input-type="int" data-input-limit="1" onkeypress="return textboxRestriction(this, event)" onchange="saveSetting(this, 'profile')">
+            </form>
             <form style="display: flex; align-items:flex-start; justify-content: space-between; padding-right: 5%; margin-top:1rem">
                 <div style="width: 70%;">
                     <label>Clear Planter Timers</label>
@@ -196,7 +235,7 @@
             </div>
             <div style="display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-top: 2rem;">
                 <img 
-                    src="./assets/cheatsheet/nectar.png" 
+                    src="./assets/cheatsheet/nectar.webp" 
                     alt="Nectar Types Cheat Sheet"
                     class="zoomable-image"
                     style="width: 100%; max-width: 500px; height: auto; border-radius: 8px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3); cursor: pointer;"
@@ -239,7 +278,7 @@
             <div class="seperator"></div>
             <div style="display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-top: 1rem;">
                 <img 
-                    src="./assets/cheatsheet/planters.png" 
+                    src="./assets/cheatsheet/planters.webp" 
                     alt="Wax from Planters Cheat Sheet"
                     class="zoomable-image"
                     style="width: 100%; max-width: 600px; height: auto; border-radius: 8px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3); cursor: pointer;"
@@ -249,14 +288,21 @@
     
     </div>
 
-    <div style="display: flex; justify-content: center; gap: 10px; margin: 20px 0;">
-        <button id="export-planters-button" class="import-export-button">
-            Export Settings
-        </button>
-        <button id="import-planters-button" class="import-export-button">
-            Import Settings
-        </button>
+    <div class="planter-actions">
+        <button id="export-planters-button" class="import-export-button">Export Settings</button>
+        <button id="import-planters-button" class="import-export-button">Import Settings</button>
     </div>
+</div>
+<script>
+    //the top bar keeps these in the left rail beside the slider
+    if (topNav) {
+        const rail = document.querySelector(".planters-page > .sub-nav-bar");
+        const actions = document.querySelector(".planter-actions");
+        rail.append(...actions.children);
+        actions.remove();
+        document.querySelector(".planter-mode-where").textContent = "on the left";
+    }
+</script>
 </div>
 
 <div id="import-planters-modal" class="modal-overlay">

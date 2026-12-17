@@ -58,6 +58,7 @@ const collectEmojis = {
     royal_jelly_dispenser: "💎",
     treat_dispenser: "🦴",
     ant_pass_dispenser: "🎫",
+    buy_ant_pass: "🎟️",
     robo_pass_dispenser: "🤖",
     glue_dispenser: "🧴",
     stockings: "🧦",
@@ -183,7 +184,12 @@ const questGiverEmojis = {
     honey_bee_quest: "🐝",
     bucko_bee_quest: "💙",
     riley_bee_quest: "❤️",
-    black_bear_quest: "🐻"
+    black_bear_quest: "🐻",
+    panda_bear_quest: "🐼",
+    science_bear_quest: "🔬",
+    mother_bear_quest: "🐻",
+    onett_quest: "🧑‍💻",
+    spirit_bear_quest: "👻"
 }
 
 const diceIcons = {

@@ -1,14 +1,45 @@
-<div class="main-content-container">
+<div class="page">
   <div id="kill-nav" class="sub-nav-bar">
-    <div id="kill-settings" class="kill-tab-item">Settings</div>
-    <div id="kill-regular" class="kill-tab-item">Regular</div>
+    <div id="kill-regular" class="kill-tab-item">Mobs</div>
     <div id="kill-boss" class="kill-tab-item">Bosses</div>
-    <div id="kill-misc" class="kill-tab-item">Misc</div>
   </div>
-  <div id="kill-settings-tab" class="standard-container sub-tab-panel active">
+  <div id="kill-regular-tab" class="sub-tab-panel">
     <script>
-      const settingsMobsParent = document.getElementById("kill-settings-tab");
-      buildStandardContainer(settingsMobsParent, "Respawn Time Modifiers", "", [
+      const regularMobsParent = document.getElementById("kill-regular-tab");
+      // Enable, fields (bugs found in more than one field), loot and minimum time between kills for each bug.
+      const regularMobSettings = (id, title, desc, fields) => [
+        { id, title, desc, type: { name: "checkbox", triggerFunction: saveProfileTriggerFunction } },
+        ...(fields
+          ? [{
+              id: `${id}_fields`,
+              title: `${title}: Fields`,
+              desc: "Fields the bug run kills them in. Quests ignore this.",
+              type: { name: "multicheck", data: fields, variant: "chips", triggerFunction: saveProfileTriggerFunction },
+            }]
+          : []),
+        {
+          id: `${id}_loot`,
+          title: `${title}: Collect Loot`,
+          desc: "Walk the field for loot after the kill. Off leaves right away.",
+          type: { name: "checkbox", triggerFunction: saveProfileTriggerFunction },
+        },
+        {
+          id: `${id}_min_kill_interval`,
+          title: `${title}: Minimum Time Between Kills (Mins)`,
+          desc: "Minutes to wait after the last kill in any field. 0 kills whenever they respawn.",
+          type: { name: "textbox", inputType: "int", inputLimit: 3, triggerFunction: saveProfileTriggerFunction },
+        },
+      ];
+      buildStandardContainer(regularMobsParent, "Regular Mobs 🐞", "", [
+        ...regularMobSettings("ladybug", "Ladybugs", "Kill and loot ladybugs", ["Strawberry", "Mushroom", "Clover"]),
+        ...regularMobSettings("rhinobeetle", "Rhino Beetles", "Kill and loot rhino beetles", ["Clover", "Blue Flower", "Bamboo", "Pineapple"]),
+        ...regularMobSettings("scorpion", "Scorpions", "Kill and loot scorpions", null),
+        ...regularMobSettings("mantis", "Mantises", "Kill and loot mantises", ["Pineapple", "Pine Tree"]),
+        ...regularMobSettings("spider", "Spider", "Kill and loot the spider", null),
+        ...regularMobSettings("werewolf", "Werewolf", "Kill and loot the werewolf", null),
+      ]);
+
+      buildStandardContainer(regularMobsParent, "Respawn Time Modifiers", "", [
         {
           id: "gifted_vicious",
           title: "Gifted Vicious Bee",
@@ -46,69 +77,7 @@
     </script>
   </div>
 
-  <div id="kill-regular-tab" class="standard-container sub-tab-panel">
-    <script>
-      const regularMobsParent = document.getElementById("kill-regular-tab");
-      buildStandardContainer(regularMobsParent, "Regular Mobs 🐞", "", [
-        {
-          id: "ladybug",
-          title: "Ladybugs",
-          desc: "Kill and loot ladybugs",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-        {
-          id: "rhinobeetle",
-          title: "Rhino Beetles",
-          desc: "Kill and loot rhino beetles",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-        {
-          id: "scorpion",
-          title: "Scorpions",
-          desc: "Kill and loot scoprions",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-        {
-          id: "mantis",
-          title: "Mantises",
-          desc: "Kill and loot mantises",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-        {
-          id: "spider",
-          title: "Spider",
-          desc: "Kill and loot the spider",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-        {
-          id: "werewolf",
-          title: "Werewolf",
-          desc: "Kill and loot the werewolf",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-      ]);
-    </script>
-  </div>
-
-  <div id="kill-boss-tab" class="standard-container sub-tab-panel">
+  <div id="kill-boss-tab" class="sub-tab-panel">
     <script>
       const bossMobsParent = document.getElementById("kill-boss-tab");
       buildStandardContainer(bossMobsParent, "Stinger Hunt 🌙", "", [
@@ -116,15 +85,6 @@
           id: "stinger_hunt",
           title: "Enable Task",
           desc: "Hunt and kill vicious bee when it is night",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-        {
-          id: "stinger_clover",
-          title: "Clover",
-          desc: "Search for vicious bee in clover field",
           type: {
             name: "checkbox",
             triggerFunction: saveProfileTriggerFunction,
@@ -175,6 +135,33 @@
             triggerFunction: saveProfileTriggerFunction,
           },
         },
+        {
+          id: "mob_target_sense",
+          title: "Target Sense Fight",
+          desc: "Fight the vicious bee with target sense: walk to tokens and dodge its attacks instead of the fixed pattern. Untested in game.",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "vic_hop_per_night",
+          title: "Vic Hop: Servers Per Night",
+          desc: "Vic Hop Mode searches at most this many night servers between noon and noon, then waits until noon. Daytime servers it leaves straight away don't count. 0 has no limit",
+          type: { name: "textbox", inputType: "int", inputLimit: 4, triggerFunction: saveProfileTriggerFunction },
+        },
+        {
+          id: "vic_hop_minutes_per_server",
+          title: "Vic Hop: Minutes Per Server",
+          desc: "Vic Hop Mode stops checking fields and moves to the next server after this many minutes. A fight is never cut short. 0 has no limit",
+          type: { name: "textbox", inputType: "int", inputLimit: 3, triggerFunction: saveProfileTriggerFunction },
+        },
+        {
+          id: "vic_hop_loss_backoff_secs",
+          title: "Vic Hop: Wait After A Lost Fight (secs)",
+          desc: "Vic Hop Mode waits this long before the next server after a fight that ends without a defeat",
+          type: { name: "textbox", inputType: "int", inputLimit: 4, triggerFunction: saveProfileTriggerFunction },
+        },
       ]);
 
       buildStandardContainer(bossMobsParent, "Stump Snail 🐌", "", [
@@ -198,6 +185,48 @@
             length: 12,
           },
         },
+        {
+          id: "stump_snail_pattern",
+          title: "Pattern",
+          desc: "How to fight the stump snail.<br><br><strong>Click</strong> - stand at the sprinkler and click<br><strong>AI Gather</strong> - gather at the sprinkler with AI Gathering, walking out for the Stump token list's tokens (Focus, Melody and so on) and back to the sprinkler. Needs the AI Gathering models.",
+          type: {
+            name: "dropdown",
+            data: ["Click", "AI Gather"],
+            triggerFunction: saveProfileTriggerFunction,
+            length: 12,
+          },
+        },
+        {
+          id: "stump_snail_balloon_interval",
+          title: "Regain Balloons Every (Minutes)",
+          desc: "Return to the Pine Field to regain balloons after this many minutes of attacking. Set to 0 to disable periodic balloon recovery.",
+          type: {
+            name: "textbox",
+            inputType: "int",
+            inputLimit: 3,
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "stump_snail_convert",
+          title: "Convert When Backpack Is Full",
+          desc: "Walk back to the hive to convert whenever your backpack fills up while attacking, then return to the stump snail.",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "stump_snail_max_kill_time",
+          title: "Max Fight Time (Mins)",
+          desc: "Leave the stump snail after this many minutes and come back to it after the other tasks. Set to 0 for no limit.",
+          type: {
+            name: "textbox",
+            inputType: "int",
+            inputLimit: 3,
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
       ]);
 
       buildStandardContainer(bossMobsParent, "Coconut Crab", "", [
@@ -208,6 +237,17 @@
           type: {
             name: "checkbox",
             triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "coconut_crab_max_kill_time",
+          title: "Coconut Crab Max Kill Time (Mins)",
+          desc: "Maximum minutes to attempt killing Coconut Crab before timing out.",
+          type: {
+            name: "textbox",
+            inputType: "int",
+            inputLimit: 3,
+            triggerFunction: saveGeneralTriggerFunction,
           },
         },
       ]);
@@ -235,17 +275,89 @@
           },
         },
       ]);
-    </script>
-  </div>
 
-  <div id="kill-misc-tab" class="standard-container">
-    <script>
-      const miscMobsParent = document.getElementById("kill-misc-tab");
-      buildStandardContainer(miscMobsParent, "Ant Challenge 🎯", "", [
+      buildStandardContainer(bossMobsParent, "Mondo Buff 🐣", "", [
         {
-          id: "ant_challenge",
+          id: "mondo_buff",
           title: "Enable Task",
-          desc: "Complete ant challenges. The macro will keep the ant amulet",
+          desc: "Collect the Mondo Chick buff. The macro will only go to Mondo shortly before the hour and in the first 10 minutes of the hour.",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "mondo_prep_time",
+          title: "Prep time (seconds)",
+          desc: "How many seconds before the hour to stop and walk to Mondo, so you're in place when it spawns. 0 waits until it has spawned.",
+          type: {
+            name: "textbox",
+            inputType: "int",
+            inputLimit: 3,
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "mondo_buff_damage",
+          title: "Damage Mondo instead of waiting",
+          desc: "Attack Mondo Chick for the duration below, then leave without waiting for it to be defeated or collecting its loot.",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "mondo_buff_wait",
+          title: "Damage / wait time (minutes)",
+          desc: "Duration for damage mode, or idle time when looting is disabled. Decimals are allowed, e.g. 1.5 minutes = 90 seconds.",
+          type: {
+            name: "textbox",
+            inputType: "float",
+            inputLimit: 5,
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "mondo_buff_loot",
+          title: "Collect Loot From Mondo",
+          desc: "Collect loot when mondo chick is defeated.<br>Ignores the 'Damage Mondo for X mins' setting ",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "mondo_buff_hop",
+          title: "Hop Servers For More Mondos",
+          desc: "Requires 'Collect Loot From Mondo' active<br>After looting, join a new public server and do Mondo again until minute 14.75. Returns to your private server afterwards.",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "mondo_loot_times",
+          title: "Loops",
+          desc: "Requires 'Collect Loot From Mondo' active <br>How many loops while collecting loot<br>One loop is going up then down once.<br>1-2 is recommended",
+          type: {
+            name: "dropdown",
+            data: [1, 2, 3, 4, 5],
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "mondo_collect_token",
+          title: "Collect Tokens From Bees",
+          desc: "Only used when 'Collect Loot From Mondo' and 'Damage Mondo' are off.<br>Collect tokens during from bees by moving every few seconds. <br> Recommend if you don't have a Cub Buddy.<br>Note: Your avatar may move slightly and drift away from the wall.<br> It is recommend to have a animation that minimizes slight movement.",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "mondo_buff_interrupt_gathering",
+          title: "Mondo Buff Interrupts gathering",
+          desc: "If mondo respawns while gathering, stop and collect its buff",
           type: {
             name: "checkbox",
             triggerFunction: saveProfileTriggerFunction,
@@ -254,4 +366,5 @@
       ]);
     </script>
   </div>
+
 </div>

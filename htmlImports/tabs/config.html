@@ -1,35 +1,58 @@
-<div class="main-content-container">
-  <div id="config-nav" class="sub-nav-bar poppins-regular" style="margin-bottom: 2rem;">
+<div class="page">
+  <div id="config-nav" class="sub-nav-bar">
     <div id="setting-bss" class="config-tab-item active">
-      Bee Swarm Config
+      Bee Swarm
     </div>
     <div id="setting-priorities" class="config-tab-item">
       Task Priorities
     </div>
+    <div id="setting-rejoin" class="config-tab-item">
+      Rejoin &amp; Recovery
+    </div>
     <div id="setting-other" class="config-tab-item">
-      Other Settings
+      App Settings
     </div>
     <div id="setting-discord" class="config-tab-item" style="display: flex; align-items: center">
-      Discord Config
-    </div>
-    <div id="setting-stream" class="config-tab-item" style="display: flex; align-items: center">
-      Stream Config
+      Discord
     </div>
     <div id="setting-profiles" class="config-tab-item">
       User Profiles
     </div>
   </div>
-  <div id="bss" class="standard-container sub-tab-panel active">
+  <div id="bss" class="sub-tab-panel active">
     <script>
       const parentBSS = document.getElementById("bss");
-      buildStandardContainer(parentBSS, "Basic", "", [
+      buildStandardContainer(parentBSS, "Hive", "", [
         {
           id: "preferred_hive_slot",
           title: "Preferred Hive Slot",
-          desc: "The macro checks this hive first, then searches the remaining slots automatically. 1 is closest to cannon and 6 is furthest.",
+          desc: "The preferred hive to claim first. If taken, the macro takes the open slot closest to the red cannon (hive 1). 1 is closest to cannon and 6 is furthest.",
           type: {
             name: "dropdown",
             data: [1, 2, 3, 4, 5, 6],
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "hive_number",
+          title: "Hive Slot",
+          desc: "The hive you own. Always Rejoin is off, so the macro won't claim one at startup. Set this to your hive slot. 1 is closest to the red cannon and 6 is furthest.",
+          type: {
+            name: "dropdown",
+            data: [1, 2, 3, 4, 5, 6],
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "hive_claim_method",
+          title: "Hive Claim Method",
+          desc: "Detect zooms out and finds open hives from spawn, then checks slots if it can't see any. Check walks from spawn to your preferred hive slot, then scans neighboring pads if it's taken.",
+          type: {
+            name: "dropdown",
+            data: [
+              { label: "Detect", value: "detect" },
+              { label: "Check", value: "check" },
+            ],
             triggerFunction: saveGeneralTriggerFunction,
           },
         },
@@ -82,77 +105,68 @@
             triggerFunction: saveGeneralTriggerFunction,
           },
         },
-      ]);
-
-      buildStandardContainer(parentBSS, "Sprinkler", "", [
         {
-          id: "sprinkler_type",
-          title: "Sprinkler Type",
-          desc: "The type of sprinkler that you use. Note that the macro will stack the sprinklers on top of each other when placing them",
-          type: {
-            name: "dropdown",
-            data: ["Basic", "Silver", "Golden", "Diamond", "Saturator"],
-            triggerFunction: saveGeneralTriggerFunction,
-          },
-        },
-        {
-          id: "sprinkler_slot",
-          title: "Slot",
-          desc: "The hotbar slot of the sprinkler",
-          type: {
-            name: "dropdown",
-            data: [1, 2, 3, 4, 5, 6],
-            triggerFunction: saveGeneralTriggerFunction,
-          },
-        },
-        {
-          id: "use_sprinkler_model_for_drift_compensation",
-          title: "Use Sprinkler Model For Field Drift Compensation",
-          desc: "Use AI to detect your sprinkler for field drift compensation instead of the color-based method. If the model cannot run, the macro falls back automatically.",
+          id: "haste_compensation",
+          title: "Enable Haste Compensation",
+          desc: "Adjust the macro's movements based on the amount of haste the player has. This is done by searching for haste and bear morph buffs on the screen",
           type: {
             name: "checkbox",
-            triggerFunction: saveGeneralTriggerFunction,
+            triggerFunction: saveProfileTriggerFunction,
           },
         },
         {
-          id: "ai_gather_model",
-          title: "AI Gather Model",
-          desc: "Choose the token detection model used by AI Gathering. Light and Mini automatically fall back to Standard if they cannot load.",
+          id: "pine_tree_fast_return",
+          title: "Fast Return Path",
+          desc: "Use an alternate glider path when returning from Pine Tree field to the hive. Faster than the default walk path",
           type: {
-            name: "dropdown",
-            data: [
-              "Standard",
-              { label: "Light (macOS 12+)", value: "Light" },
-              { label: "Mini (macOS 12+)", value: "Mini" },
-            ],
-            triggerFunction: saveGeneralTriggerFunction,
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "walk_to_fields",
+          title: "Walk to Fields",
+          desc: "Walk from the hive to each field instead of using the cannon. Slower than the cannon, but it doesn't depend on finding the cannon. Mushroom always walks.",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "fast_return_paths",
+          title: "Faster Walk Home",
+          desc: "Use shorter walks back to the hive from Clover, Coconut, Dandelion, Mountain Top, Mushroom, Pepper, Pine Tree (glider), Rose, Spider, Strawberry, Stump and Sunflower. Tested on Hive 3 only.",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
           },
         },
       ]);
 
-      buildStandardContainer(parentBSS, "Goo", "", [
-        {
-          id: "goo_slot",
-          title: "Slot",
-          desc: "The hotbar slot of the goo",
-          type: {
-            name: "dropdown",
-            data: [1, 2, 3, 4, 5, 6, 7],
-            triggerFunction: saveGeneralTriggerFunction,
-          },
-        },
-      ]);
+      if (!topNav) buildStandardContainer(parentBSS, "Hotbar Items", "", hotbarItemSettings());
 
-      buildStandardContainer(parentBSS, "Balloon", "", [
+      buildStandardContainer(parentBSS, "Converting", "", [
         {
           id: "convert_balloon",
           title: "Convert Balloon",
           desc: "How often the macro should convert the balloon",
           type: {
             name: "dropdown",
-            data: ["Always", "Every", "Every Gather", "Never"],
+            data: ["Always", "Every", "Every Gather", "Balloon Blessing", "Never"],
             triggerFunction: saveProfileTriggerFunction,
           },
+        },
+        {
+          id: "convert_balloon_min_blessing",
+          title: "Min Blessing: x",
+          desc: "Minimum Balloon Blessing stack for Balloon Blessing conversion mode",
+          type: { name: "textbox", inputType: "int", triggerFunction: saveProfileTriggerFunction },
+        },
+        {
+          id: "convert_balloon_always_after",
+          title: "Always Convert After (m)",
+          desc: "In Balloon Blessing mode, convert at the next hive visit after this many minutes, even below the minimum stack",
+          type: { name: "textbox", inputType: "int", triggerFunction: saveProfileTriggerFunction },
         },
         {
           id: "convert_balloon_every",
@@ -164,21 +178,30 @@
             triggerFunction: saveProfileTriggerFunction,
           },
         },
-      ]);
-
-      buildStandardContainer(parentBSS, "Pine Tree", "", [
         {
-          id: "pine_tree_fast_return",
-          title: "Fast Return Path",
-          desc: "Use an alternate glider path when returning from Pine Tree field to the hive. Faster than the default walk path",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveProfileTriggerFunction,
-          },
+          id: "convert_max_backpack",
+          title: "Always Convert At Backpack %",
+          desc: "After a gather, always go back to convert when the backpack is at least this full. Set to 0 to convert after every gather",
+          type: { name: "textbox", inputType: "int", inputLimit: 3, triggerFunction: saveProfileTriggerFunction },
         },
-      ]);
-
-      buildStandardContainer(parentBSS, "Preferences", "", [
+        {
+          id: "convert_min_backpack",
+          title: "Min Backpack % To Convert",
+          desc: "Below the always-convert %, the backpack must be at least this full before the macro converts on the timer",
+          type: { name: "textbox", inputType: "int", inputLimit: 3, triggerFunction: saveProfileTriggerFunction },
+        },
+        {
+          id: "convert_min_minutes",
+          title: "Min Mins Between Converts",
+          desc: "Below the always-convert %, wait at least this many minutes after the last convert before converting again",
+          type: { name: "textbox", inputType: "float", inputLimit: 4, triggerFunction: saveProfileTriggerFunction },
+        },
+        {
+          id: "convert_max_minutes",
+          title: "Max Mins Between Converts",
+          desc: "Below the always-convert %, convert once this many minutes have passed since the last convert and the backpack is at the minimum %. Set to 0 to turn this timer off",
+          type: { name: "textbox", inputType: "float", inputLimit: 4, triggerFunction: saveProfileTriggerFunction },
+        },
         {
           id: "convert_wait",
           title: "Wait X secs after converting",
@@ -211,47 +234,106 @@
             triggerFunction: saveGeneralTriggerFunction,
           },
         },
+      ]);
+
+      buildStandardContainer(parentBSS, "AI Models", "", [
         {
-          id: "coconut_crab_max_kill_time",
-          title: "Coconut Crab Max Kill Time (Mins)",
-          desc: "Maximum minutes to attempt killing Coconut Crab before timing out.",
+          id: "use_sprinkler_model_for_drift_compensation",
+          title: "Use Sprinkler Model For Field Drift Compensation",
+          desc: "Use AI to detect your sprinkler for field drift compensation instead of the color-based method. If the model cannot run, the macro falls back automatically.",
           type: {
-            name: "textbox",
-            inputType: "int",
-            inputLimit: 3,
+            name: "checkbox",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "blooms_ai_model",
+          title: "BloomsAI Model",
+          desc: "Choose the bloom and petal detector. Standard is most accurate; Light and Mini trade accuracy for faster inference.",
+          type: {
+            name: "dropdown",
+            data: [
+              "Standard",
+              { label: "Light (Faster)", value: "Light" },
+              { label: "Mini (Fastest)", value: "Mini" },
+            ],
             triggerFunction: saveGeneralTriggerFunction,
           },
         },
       ]);
+
+      parentBSS.insertAdjacentHTML("beforeend", `
+        <details class="model-downloads">
+          <summary>
+            <span>Model Downloads</span>
+            <span id="model-download-summary" class="model-download-summary">Checking…</span>
+          </summary>
+          <div class="model-download-content">
+            <p>Download only the AI models that are missing from this Mac.</p>
+            <div class="model-download-actions">
+              <button id="download-missing-models-button" class="purple-button" type="button" onclick="downloadMissingModels()">Download Missing Models</button>
+            </div>
+            <div id="model-download-status" class="model-download-status" aria-live="polite">Checking installed models…</div>
+            <div id="model-download-list" class="model-download-list"></div>
+          </div>
+        </details>
+      `);
     </script>
   </div>
-  <div id="priorities" class="standard-container sub-tab-panel" style="display: none">
+  <div id="priorities" class="sub-tab-panel" style="display: none">
     <script>
       const parentPriorities = document.getElementById("priorities");
 
       // Helper function to get category for a task
       function getTaskCategory(taskId) {
+        // Keep these in step with getCategory() in script.js.
+        if (taskId === "planters") return "planters";
+        if (taskId === "mondo_buff") return "kill";
+        if (taskId === "ant_challenge") return "collect";
+        if (
+          taskId === "collect_blue_booster" ||
+          taskId === "collect_red_booster" ||
+          taskId === "collect_mountain_booster" ||
+          taskId === "collect_sticker_stack" ||
+          taskId === "auto_field_boost"
+        ) {
+          return "boost";
+        }
         if (taskId.startsWith("gather_")) return "gather";
         if (taskId.startsWith("collect_")) return "collect";
         if (taskId.startsWith("kill_")) return "kill";
         if (taskId.startsWith("quest_")) return "quest";
+        if (taskId.startsWith("badge_")) return "badge";
         return "special";
       }
 
       // Helper function to get category badge text
-      function getCategoryBadge(category) {
+      function getCategoryBadge(category, taskId) {
         const badges = {
           gather: "GATHER",
           collect: "COLLECT",
           kill: "KILL",
           quest: "QUEST",
+          badge: "BADGE",
           special: "SPECIAL",
+          planters: "PLANTERS",
         };
+        // Same tab-word chips as the script.js copy; getTaskCategory() matches.
+        const tabBadges = {
+          collect_blue_booster: "BOOST",
+          collect_red_booster: "BOOST",
+          collect_mountain_booster: "BOOST",
+          collect_sticker_stack: "BOOST",
+          auto_field_boost: "BOOST",
+          mondo_buff: "KILL",
+          ant_challenge: "COLLECT",
+        };
+        if (tabBadges[taskId]) return tabBadges[taskId];
         return badges[category] || "";
       }
 
       // Create standard container using shared builder
-      buildStandardContainer(parentPriorities, "Task Priority Order", "Drag and drop tasks to set their priority order. Tasks at the top run sooner. Quests and planters are handled automatically — their order doesn't matter. Use the search box to quickly find tasks. Grayed out tasks are not in the task queue, but can still be rearranged.", []);
+      buildStandardContainer(parentPriorities, "Task Priority Order", "Drag and drop tasks to set their priority order, with tasks at the top running sooner. Use the search box to find specific tasks.", []);
 
       // Find the container we just created
       const priorityContainer = parentPriorities.querySelector('.standard-container');
@@ -291,66 +373,67 @@
         <div id="task_priority_order" class="drag-list" data-onchange="saveSetting(this, 'profile')">
           <div class="drag-list-container" id="task_priority_order-container">
             <!-- items will be enhanced by config.js -->
-            <div class="drag-item" data-id="gather_pine_tree" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Pine Tree</span></div>
-            <div class="drag-item" data-id="gather_sunflower" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Sunflower</span></div>
-            <div class="drag-item" data-id="gather_dandelion" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Dandelion</span></div>
-            <div class="drag-item" data-id="gather_mushroom" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Mushroom</span></div>
-            <div class="drag-item" data-id="gather_blue_flower" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Blue Flower</span></div>
-            <div class="drag-item" data-id="gather_clover" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Clover</span></div>
-            <div class="drag-item" data-id="gather_strawberry" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Strawberry</span></div>
-            <div class="drag-item" data-id="gather_spider" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Spider</span></div>
-            <div class="drag-item" data-id="gather_bamboo" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Bamboo</span></div>
-            <div class="drag-item" data-id="gather_cactus" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Cactus</span></div>
-            <div class="drag-item" data-id="gather_rose" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Rose</span></div>
-            <div class="drag-item" data-id="gather_pineapple" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Pineapple</span></div>
-            <div class="drag-item" data-id="gather_pumpkin" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Pumpkin</span></div>
-            <div class="drag-item" data-id="gather_coconut" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Coconut</span></div>
-            <div class="drag-item" data-id="gather_hive_hub" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Hive Hub</span></div>
-            <div class="drag-item" data-id="gather_pepper" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Pepper</span></div>
-            <div class="drag-item" data-id="gather_mountain_top" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Mountain Top</span></div>
-            <div class="drag-item" data-id="gather_stump" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gather: Stump</span></div>
-            <div class="drag-item" data-id="collect_wind_shrine" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Wind Shrine</span></div>
-            <div class="drag-item" data-id="collect_wealth_clock" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Wealth Clock</span></div>
-            <div class="drag-item" data-id="collect_honey_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Honey Dispenser</span></div>
-            <div class="drag-item" data-id="collect_blueberry_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Blueberry Dispenser</span></div>
-            <div class="drag-item" data-id="collect_strawberry_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Strawberry Dispenser</span></div>
-            <div class="drag-item" data-id="collect_coconut_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Coconut Dispenser</span></div>
-            <div class="drag-item" data-id="collect_royal_jelly_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Royal Jelly Dispenser</span></div>
-            <div class="drag-item" data-id="collect_treat_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Treat Dispenser</span></div>
-            <div class="drag-item" data-id="collect_ant_pass_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Ant Pass Dispenser</span></div>
-            <div class="drag-item" data-id="collect_robo_pass_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Robo Pass Dispenser</span></div>
-            <div class="drag-item" data-id="collect_glue_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Glue Dispenser</span></div>
-            <div class="drag-item" data-id="collect_stockings" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Stockings</span></div>
-            <div class="drag-item" data-id="collect_wreath" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Wreath</span></div>
-            <div class="drag-item" data-id="collect_feast" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Feast</span></div>
-            <div class="drag-item" data-id="collect_gingerbread" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Gingerbread House</span></div>
-            <div class="drag-item" data-id="collect_samovar" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Samovar</span></div>
-            <div class="drag-item" data-id="collect_snow_machine" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Snow Machine</span></div>
-            <div class="drag-item" data-id="collect_lid_art" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Lid Art</span></div>
-            <div class="drag-item" data-id="collect_candles" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Candles</span></div>
-            <div class="drag-item" data-id="collect_gummy_beacon" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Gummy Beacon</span></div>
-            <div class="drag-item" data-id="collect_memory_match" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Memory Match</span></div>
-            <div class="drag-item" data-id="collect_mega_memory_match" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Mega Memory Match</span></div>
-            <div class="drag-item" data-id="collect_extreme_memory_match" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Extreme Memory Match</span></div>
-            <div class="drag-item" data-id="collect_winter_memory_match" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Winter Memory Match</span></div>
-            <div class="drag-item" data-id="collect_honeystorm" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Honeystorm</span></div>
-            <div class="drag-item" data-id="collect_blue_booster" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Blue Booster</span></div>
-            <div class="drag-item" data-id="collect_red_booster" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Red Booster</span></div>
-            <div class="drag-item" data-id="collect_mountain_booster" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Mountain Booster</span></div>
-            <div class="drag-item" data-id="collect_sticker_stack" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Sticker Stack</span></div>
-            <div class="drag-item" data-id="collect_sticker_printer" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Sticker Printer</span></div>
-            <div class="drag-item" data-id="collect_sprouts" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Sprouts</span></div>
-            <div class="drag-item" data-id="kill_stump_snail" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Kill: Stump Snail</span></div>
-            <div class="drag-item" data-id="kill_king_beetle" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Kill: King Beetle</span></div>
-            <div class="drag-item" data-id="kill_tunnel_bear" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Kill: Tunnel Bear</span></div>
-            <div class="drag-item" data-id="kill_ladybug" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Kill: Ladybug</span></div>
-            <div class="drag-item" data-id="kill_rhinobeetle" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Kill: Rhinobeetle</span></div>
-            <div class="drag-item" data-id="kill_scorpion" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Kill: Scorpion</span></div>
-            <div class="drag-item" data-id="kill_mantis" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Kill: Mantis</span></div>
-            <div class="drag-item" data-id="kill_spider" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Kill: Spider</span></div>
-            <div class="drag-item" data-id="kill_werewolf" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Kill: Werewolf</span></div>
-            <div class="drag-item" data-id="kill_coconut_crab" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Kill: Coconut Crab</span></div>
-            <div class="drag-item" data-id="mondo_buff" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Collect: Mondo Buff</span></div>
+            <div class="drag-item" data-id="gather_pine_tree" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Pine Tree</span></div>
+            <div class="drag-item" data-id="gather_sunflower" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Sunflower</span></div>
+            <div class="drag-item" data-id="gather_dandelion" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Dandelion</span></div>
+            <div class="drag-item" data-id="gather_mushroom" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Mushroom</span></div>
+            <div class="drag-item" data-id="gather_blue_flower" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Blue Flower</span></div>
+            <div class="drag-item" data-id="gather_clover" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Clover</span></div>
+            <div class="drag-item" data-id="gather_strawberry" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Strawberry</span></div>
+            <div class="drag-item" data-id="gather_spider" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Spider</span></div>
+            <div class="drag-item" data-id="gather_bamboo" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Bamboo</span></div>
+            <div class="drag-item" data-id="gather_cactus" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Cactus</span></div>
+            <div class="drag-item" data-id="gather_rose" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Rose</span></div>
+            <div class="drag-item" data-id="gather_pineapple" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Pineapple</span></div>
+            <div class="drag-item" data-id="gather_pumpkin" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Pumpkin</span></div>
+            <div class="drag-item" data-id="gather_coconut" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Coconut</span></div>
+            <div class="drag-item" data-id="gather_hive_hub" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Hive Hub</span></div>
+            <div class="drag-item" data-id="gather_pepper" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Pepper</span></div>
+            <div class="drag-item" data-id="gather_mountain_top" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Mountain Top</span></div>
+            <div class="drag-item" data-id="gather_stump" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Stump</span></div>
+            <div class="drag-item" data-id="collect_wind_shrine" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Wind Shrine</span></div>
+            <div class="drag-item" data-id="collect_wealth_clock" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Wealth Clock</span></div>
+            <div class="drag-item" data-id="collect_honey_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Honey Dispenser</span></div>
+            <div class="drag-item" data-id="collect_blueberry_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Blueberry Dispenser</span></div>
+            <div class="drag-item" data-id="collect_strawberry_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Strawberry Dispenser</span></div>
+            <div class="drag-item" data-id="collect_coconut_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Coconut Dispenser</span></div>
+            <div class="drag-item" data-id="collect_royal_jelly_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Royal Jelly Dispenser</span></div>
+            <div class="drag-item" data-id="collect_treat_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Treat Dispenser</span></div>
+            <div class="drag-item" data-id="collect_ant_pass_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Ant Pass Dispenser</span></div>
+            <div class="drag-item" data-id="collect_buy_ant_pass" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Buy Ant Pass</span></div>
+            <div class="drag-item" data-id="collect_robo_pass_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Robo Pass Dispenser</span></div>
+            <div class="drag-item" data-id="collect_glue_dispenser" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Glue Dispenser</span></div>
+            <div class="drag-item" data-id="collect_stockings" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Stockings</span></div>
+            <div class="drag-item" data-id="collect_wreath" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Wreath</span></div>
+            <div class="drag-item" data-id="collect_feast" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Feast</span></div>
+            <div class="drag-item" data-id="collect_gingerbread" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gingerbread House</span></div>
+            <div class="drag-item" data-id="collect_samovar" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Samovar</span></div>
+            <div class="drag-item" data-id="collect_snow_machine" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Snow Machine</span></div>
+            <div class="drag-item" data-id="collect_lid_art" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Lid Art</span></div>
+            <div class="drag-item" data-id="collect_candles" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Candles</span></div>
+            <div class="drag-item" data-id="collect_gummy_beacon" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Gummy Beacon</span></div>
+            <div class="drag-item" data-id="collect_memory_match" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Memory Match</span></div>
+            <div class="drag-item" data-id="collect_mega_memory_match" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Mega Memory Match</span></div>
+            <div class="drag-item" data-id="collect_extreme_memory_match" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Extreme Memory Match</span></div>
+            <div class="drag-item" data-id="collect_winter_memory_match" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Winter Memory Match</span></div>
+            <div class="drag-item" data-id="collect_honeystorm" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Honeystorm</span></div>
+            <div class="drag-item" data-id="collect_blue_booster" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Blue Booster</span></div>
+            <div class="drag-item" data-id="collect_red_booster" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Red Booster</span></div>
+            <div class="drag-item" data-id="collect_mountain_booster" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Mountain Booster</span></div>
+            <div class="drag-item" data-id="collect_sticker_stack" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Sticker Stack</span></div>
+            <div class="drag-item" data-id="collect_sticker_printer" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Sticker Printer</span></div>
+            <div class="drag-item" data-id="collect_sprouts" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Sprouts</span></div>
+            <div class="drag-item" data-id="kill_stump_snail" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Stump Snail</span></div>
+            <div class="drag-item" data-id="kill_king_beetle" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">King Beetle</span></div>
+            <div class="drag-item" data-id="kill_tunnel_bear" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Tunnel Bear</span></div>
+            <div class="drag-item" data-id="kill_ladybug" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Ladybug</span></div>
+            <div class="drag-item" data-id="kill_rhinobeetle" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Rhino Beetle</span></div>
+            <div class="drag-item" data-id="kill_scorpion" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Scorpion</span></div>
+            <div class="drag-item" data-id="kill_mantis" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Mantis</span></div>
+            <div class="drag-item" data-id="kill_spider" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Spider</span></div>
+            <div class="drag-item" data-id="kill_werewolf" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Werewolf</span></div>
+            <div class="drag-item" data-id="kill_coconut_crab" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Coconut Crab</span></div>
+            <div class="drag-item" data-id="mondo_buff" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Mondo</span></div>
             <div class="drag-item" data-id="stinger_hunt" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Stinger Hunt</span></div>
             <div class="drag-item" data-id="auto_field_boost" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Auto Field Boost</span></div>
             <div class="drag-item" data-id="ant_challenge" draggable="true"><span class="drag-handle">⋮⋮</span><span class="drag-text">Ant Challenge</span></div>
@@ -371,7 +454,7 @@
             if (!taskId || item.getAttribute("data-category")) return;
 
             const category = getTaskCategory(taskId);
-            const badge = getCategoryBadge(category);
+            const badge = getCategoryBadge(category, taskId);
             item.setAttribute("data-category", category);
 
             if (!item.querySelector(".category-badge")) {
@@ -398,17 +481,17 @@
       }, 100);
     </script>
   </div>
-  <div id="other" class="standard-container sub-tab-panel" style="display: none">
+  <div id="rejoin" class="sub-tab-panel" style="display: none">
     <script>
-      const parentOther = document.getElementById("other");
-      buildStandardContainer(parentOther, "Rejoining", "", [
+      const parentRejoin = document.getElementById("rejoin");
+      buildStandardContainer(parentRejoin, "Joining", "", [
         {
           id: "always_rejoin",
           title: "Always Rejoin",
           desc: "Rejoin Bee Swarm whenever the macro starts. Disable this to keep the current Roblox session when it is already open.",
           type: {
             name: "checkbox",
-            triggerFunction: saveGeneralTriggerFunction,
+            triggerFunction: `${saveGeneralTriggerFunction}; updateDependentFields()`,
           },
         },
         {
@@ -418,6 +501,15 @@
           type: {
             name: "textbox",
             inputType: "string",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "hive_hub_private_server",
+          title: "Use Private Server for Hive Hub",
+          desc: "When travelling to Hive Hub, join through the configured private server link using the Hive Hub game ID. If disabled, Hive Hub uses a public server.",
+          type: {
+            name: "checkbox",
             triggerFunction: saveGeneralTriggerFunction,
           },
         },
@@ -432,6 +524,20 @@
             triggerFunction: "openFallbackPrivateServersPopup()",
           },
         },
+        {
+          id: "rejoin_attempts",
+          title: "Rejoin Attempts Per Private Server",
+          desc: "Number of attempts the macro makes on each private server link before moving on to the next one, then to a public server. Raise it if your connection can stay down for a while.",
+          type: {
+            name: "textbox",
+            inputType: "int",
+            inputLimit: 2,
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+      ]);
+
+      buildStandardContainer(parentRejoin, "Scheduled Rejoin", "", [
         {
           id: "rejoin_schedule_type",
           title: "Scheduled Rejoin Mode",
@@ -480,6 +586,9 @@
             triggerFunction: saveGeneralTriggerFunction,
           },
         },
+      ]);
+
+      buildStandardContainer(parentRejoin, "Failsafes", "", [
         {
           id: "max_cannon_attempts",
           title: "Max Cannon Attempts Before Rejoin",
@@ -502,28 +611,27 @@
             triggerFunction: saveGeneralTriggerFunction,
           },
         },
-      ]);
-
-      parentOther.insertAdjacentHTML("beforeend", `
-        <div id="fallback-private-servers-modal" class="modal-overlay" style="display:none;">
-          <div class="modal-dialog poppins-regular" style="max-width:42rem;">
-            <h3>Fallback Private Servers</h3>
-            <p>Fuzzy tries these in order after the main private server fails. Leave a field blank to skip it.</p>
-            <label for="fallback_private_server_link_1">Backup server 1</label>
-            <input id="fallback_private_server_link_1" class="poppins-regular textbox" type="text" style="width:100%; box-sizing:border-box; margin:0.4rem 0 1rem;" data-input-type="string">
-            <label for="fallback_private_server_link_2">Backup server 2</label>
-            <input id="fallback_private_server_link_2" class="poppins-regular textbox" type="text" style="width:100%; box-sizing:border-box; margin:0.4rem 0 1rem;" data-input-type="string">
-            <label for="fallback_private_server_link_3">Backup server 3</label>
-            <input id="fallback_private_server_link_3" class="poppins-regular textbox" type="text" style="width:100%; box-sizing:border-box; margin:0.4rem 0;" data-input-type="string">
-            <div class="modal-actions">
-              <button id="cancel-fallback-private-servers-button" class="btn-cancel">Cancel</button>
-              <button id="save-fallback-private-servers-button" class="btn-confirm">Save Servers</button>
-            </div>
-          </div>
-        </div>
-      `);
-
-      buildStandardContainer(parentOther, "Auto Stop", "", [
+        {
+          id: "inactive_honey_reset",
+          title: "Inactive Honey Reset (Beta)",
+          desc: "Reset and retry when the macro detects no active honey gain for an extended period while gathering or converting.",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "inactive_honey_timeout",
+          title: "Inactive Honey Timeout (secs)",
+          desc: "With Inactive Honey Reset on, how long a gather can go without making honey before it stops",
+          type: { name: "textbox", inputType: "int", inputLimit: 3, triggerFunction: saveGeneralTriggerFunction },
+        },
+        {
+          id: "full_bag_timeout",
+          title: "Full Bag Timeout (secs)",
+          desc: "End an infinite gather once the backpack has been full for this long. Set to 0 to keep gathering. Alt gathers are never ended by it",
+          type: { name: "textbox", inputType: "int", inputLimit: 4, triggerFunction: saveGeneralTriggerFunction },
+        },
         {
           id: "auto_stop_after",
           title: "Stop Macro After X Hours",
@@ -537,55 +645,241 @@
         },
       ]);
 
-      buildStandardContainer(parentOther, "Inactive Honey Reset", "", [
+      parentRejoin.insertAdjacentHTML("beforeend", `
+        <div id="fallback-private-servers-modal" class="modal-overlay" style="display:none;">
+          <div class="modal-dialog poppins-regular" style="max-width:42rem;">
+            <h3>Fallback Private Servers</h3>
+            <p>Fuzzy tries these in order after the main private server fails. Leave a field blank to skip it.</p>
+            <label for="fallback_private_server_link_1">Backup server 1</label>
+            <input id="fallback_private_server_link_1" class="poppins-regular textbox" type="text" style="width:100%; box-sizing:border-box; margin:0.4rem 0 1rem;" data-input-type="string">
+            <label for="fallback_private_server_link_2">Backup server 2</label>
+            <input id="fallback_private_server_link_2" class="poppins-regular textbox" type="text" style="width:100%; box-sizing:border-box; margin:0.4rem 0 1rem;" data-input-type="string">
+            <label for="fallback_private_server_link_3">Backup server 3</label>
+            <input id="fallback_private_server_link_3" class="poppins-regular textbox" type="text" style="width:100%; box-sizing:border-box; margin:0.4rem 0;" data-input-type="string">
+            <div class="modal-actions">
+              <button type="button" id="cancel-fallback-private-servers-button" class="btn-cancel">Cancel</button>
+              <button type="button" id="save-fallback-private-servers-button" class="btn-confirm">Save Servers</button>
+            </div>
+          </div>
+        </div>
+      `);
+    </script>
+  </div>
+  <div id="other" class="sub-tab-panel" style="display: none">
+    <script>
+      const parentOther = document.getElementById("other");
+      buildStandardContainer(parentOther, "Display", "", [
         {
-          id: "inactive_honey_reset",
-          title: "Inactive Honey Reset (Beta)",
-          desc: "Reset and retry when the macro detects no active honey gain for an extended period while gathering or converting.",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveGeneralTriggerFunction,
-          },
+          id: "use_1080p_virtual_display",
+          title: "Use virtual display",
+          desc: "Runs Roblox on a virtual display at 1x scale for consistent detection on Retina screens. Requires macOS 13 or later. Changes apply the next time you start the macro.",
+          type: { name: "checkbox", triggerFunction: saveGeneralTriggerFunction },
         },
-      ]);
-
-      buildStandardContainer(parentOther, "Haste Compensation", "", [
         {
-          id: "haste_compensation",
-          title: "Enable Haste Compensation",
-          desc: "Adjust the macro's movements based on the amount of haste the player has. This is done by searching for haste and bear morph buffs on the screen",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-      ]);
-
-      buildStandardContainer(parentOther, "Macro Theme", "", [
-        {
-          id: "gui_theme",
-          title: "GUI Theme",
-          desc: "Choose between Fuzzy, Mythic, or the new Gifted Fuzzy theme",
+          id: "virtual_display_resolution",
+          title: "Virtual Display Resolution",
+          desc: "Size of Roblox's game area on the virtual display. Changes apply the next time you start the macro.",
           type: {
             name: "dropdown",
             data: [
-              { label: "Fuzzy Theme", value: "Brown" },
-              { label: "Gifted Fuzzy Theme", value: "Cream" },
-              { label: "Precise Theme", value: "Red" },
-              { label: "Bouyant Theme", value: "blue" },
-              { label: "Commander Theme", value: "Commander" },
-              { label: "Mythic Theme", value: "Purple" },
-              { label: "Basic Bee Theme", value: "Basic Black" },
-              { label: "Gummy Theme", value: "Gummy" },
-              { label: "Tadpole Theme", value: "Tadpole" },
-              { label: "Gifted Tad Theme", value: "Gifted Tad" },
+              { label: "1920×1080", value: "1920x1080" },
+              { label: "1600×900", value: "1600x900" },
+              { label: "1366×768", value: "1366x768" },
             ],
             triggerFunction: saveGeneralTriggerFunction,
           },
         },
       ]);
+      document.getElementById("use_1080p_virtual_display").setAttribute("aria-label", "Use virtual display");
+      buildStandardContainer(parentOther, "Detection Overlay", "", [
+        {
+          id: "ai_detection_overlay",
+          title: "Show AI detections over Roblox",
+          desc: "While Fuzzy AI Gather or Blooms AI is gathering, draws the tokens, target and sprinkler it detects on top of the game. The macro's own screen capture doesn't see the overlay. Applies from the next gather.",
+          type: { name: "checkbox", triggerFunction: saveGeneralTriggerFunction },
+        },
+      ]);
+      document.getElementById("ai_detection_overlay").setAttribute("aria-label", "Show AI detections over Roblox");
+      buildStandardContainer(parentOther, "Beesmas", "", [
+        {
+          id: "beesmas_override",
+          title: "Force Beesmas On",
+          desc: "Treat Beesmas as running. Normally the macro checks online whether Beesmas is on each time it starts. Changes apply the next time you start the macro.",
+          type: { name: "checkbox", triggerFunction: saveGeneralTriggerFunction },
+        },
+      ]);
+      buildStandardContainer(parentOther, "Appearance", "", [
+        {
+          id: "top_nav",
+          title: "Top Navigation",
+          desc: "Show the tabs in a bar across the top instead of the sidebar. The window reloads when you change this.",
+          type: { name: "checkbox", triggerFunction: "saveTopNav(this)" },
+        },
+        {
+          id: "gui_theme",
+          title: "GUI Theme",
+          desc: "Colors for the macro and its reports",
+          type: {
+            name: "dropdown",
+            data: GUI_THEMES,
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "gui_font",
+          title: "Font",
+          desc: "The font used across the macro window, picked from the fonts installed on this Mac.",
+          type: {
+            name: "dropdown",
+            data: [{ label: "Default (Poppins)", value: "default" }],
+            length: 16,
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "font_scale",
+          title: "Text Size",
+          desc: "Makes the text and layout in the macro window larger or smaller.",
+          type: {
+            name: "dropdown",
+            data: [80, 90, 100, 110, 125, 150].map((percent) => ({ label: `${percent}%`, value: percent })),
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        ...[
+          ["gui_color_background", "Background", "The page background"],
+          ["gui_color_section", "Sections", "Cards and sections"],
+          ["gui_color_object", "Buttons and Inputs", "Inputs, dropdowns and hover highlights"],
+          ["gui_color_text", "Text", "Main text color"],
+          ["gui_color_accent", "Accent", "Buttons, tabs and highlights"],
+          ["gui_color_accent_text", "Accent Text", "Text on accent-colored buttons"],
+        ].map(([id, title, desc]) => ({
+          id,
+          title: `Custom ${title}`,
+          desc: `${desc}. Shows the colour of the theme in use; editing it switches to Custom Theme. Six hex digits, like #00FF00.`,
+          type: { name: "color", label: title },
+        })),
+        {
+          id: "hidden_patterns",
+          title: "Hidden Patterns",
+          desc: "Patterns selected here are hidden from the pattern selector in the Gather tab. A field that already uses a hidden pattern keeps showing it.",
+          type: {
+            name: "dropdown",
+            multiple: true,
+            data: [],
+            length: 16,
+            triggerFunction: "saveHiddenPatterns(this)",
+          },
+        },
+      ]);
 
-      buildStandardContainer(parentOther, "Update Settings", "", [
+      buildStandardContainer(parentOther, "Mini Window", "", [
+        {
+          id: "open_mini_window",
+          title: "Mini Window",
+          desc: "A small window with the macro's status, Start/Stop and Pause, the Hotbar Buff tool and Alt Sync's Send To Field, so this one can be minimized.",
+          type: { name: "button", text: "Open Mini Window", triggerFunction: "eel.openMiniWindow()" },
+        },
+        {
+          id: "mini_window_on_top",
+          title: "Always on Top",
+          desc: "Keep the mini window above other windows, including Roblox. On macOS this needs the WebKit package, which the installer adds.",
+          type: { name: "checkbox", triggerFunction: "eel.setMiniWindowOnTop(this.checked)" },
+        },
+        {
+          id: "hide_on_run",
+          title: "Hide on Run",
+          desc: "When the macro starts, minimize this window and open the mini window. Open Full Window in the mini window brings it back.",
+          type: { name: "checkbox", triggerFunction: saveGeneralTriggerFunction },
+        },
+      ]);
+      document.getElementById("mini_window_on_top").setAttribute("aria-label", "Mini window always on top");
+      document.getElementById("hide_on_run").setAttribute("aria-label", "Hide on run");
+
+      buildStandardContainer(parentOther, "Keybinds", "", [
+        {
+          id: "start_keybind",
+          title: "Start Macro Keybind",
+          desc: "Click to record. Clear removes the keybind; Backspace/Delete clears while recording.",
+          type: {
+            name: "keybind",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "pause_keybind",
+          title: "Pause/Resume Macro Keybind",
+          desc: "Click to record. Clear removes the keybind; Backspace/Delete clears while recording.",
+          type: {
+            name: "keybind",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "stop_keybind",
+          title: "Stop Macro Keybind",
+          desc: "Click to record. Clear removes the keybind; Backspace/Delete clears while recording.",
+          type: {
+            name: "keybind",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          title: "Tool Keybinds",
+          desc: "Optional hotkeys for starting tools while the macro is stopped.",
+          type: {
+            name: "separator",
+          },
+        },
+        {
+          id: "hotbar_buff_start_keybind",
+          title: "Start Hotbar Buff Keybind",
+          desc: "Click to record. Clear removes the keybind; Backspace/Delete clears while recording.",
+          type: {
+            name: "keybind",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "autoclicker_keybind",
+          title: "Start Auto Clicker Keybind",
+          desc: "Click to record. Clear removes the keybind; Backspace/Delete clears while recording.",
+          type: {
+            name: "keybind",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "auto_gifted_basic_bee_start_keybind",
+          title: "Start Auto Gifted Basic Bee Keybind",
+          desc: "Click to record. Clear removes the keybind; Backspace/Delete clears while recording.",
+          type: {
+            name: "keybind",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "mutation_rolling_start_keybind",
+          title: "Start Mutation Rolling Keybind",
+          desc: "Click to record. Clear removes the keybind; Backspace/Delete clears while recording.",
+          type: {
+            name: "keybind",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+      ]);
+
+      buildStandardContainer(parentOther, "Updates", "", [
+        ...(topNav ? [{
+          id: "update-btn",
+          title: "Update Fuzzy Macro",
+          desc: "Download and install the latest version from your update channel.",
+          type: {
+            name: "button",
+            text: "Check for Updates",
+            triggerFunction: "startUpdate()",
+          },
+        }] : []),
         {
           id: "update_channel",
           title: "Update Channel",
@@ -599,100 +893,20 @@
             triggerFunction: saveGeneralTriggerFunction,
           },
         },
-      ]);
-
-      buildStandardContainer(parentOther, "Low Performance", "", [
         {
-          id: "low_performance",
-          title: "Enable Low Performance mode",
-          desc: "Reduce the number of the macro's background processes",
+          id: "beta_update_row",
+          title: "Beta Testing",
+          desc: 'Enter a 7-character code from the Fuzzy Macro Discord server, or "latest" for the newest main.',
           type: {
-            name: "checkbox",
-            triggerFunction: saveGeneralTriggerFunction,
-          },
-        },
-      ]);
-
-      buildStandardContainer(parentOther, "Hourly / Session Reports", "", [
-        {
-          id: "hourly_report_time_format",
-          title: "Report Time Format",
-          desc: "Choose between 12-hour (AM/PM) or 24-hour format for report time labels",
-          type: {
-            name: "dropdown",
-            data: [12, 24],
-            triggerFunction: saveGeneralTriggerFunction,
-          },
-        },
-        {
-          id: "item_monitor",
-          title: "Item Monitor",
-          desc: "Track loot toast popups (+N Item) and send a separate Item Monitor report with hourly/session reports",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveGeneralTriggerFunction,
-          },
-        },
-        {
-          id: "hourly_report_uptime_buffs",
-          title: "Buff Uptime Options",
-          desc: "Choose buff keys to track for hourly/session reports. The first 16 selected keys are visible.",
-          type: {
-            name: "multicheck",
-            variant: "report-buffs",
-            data: hourlyReportUptimeBuffOptions,
-            triggerFunction: saveGeneralTriggerFunction,
-          },
-        },
-        {
-          id: "hourly_report_hourly_buffs",
-          title: "Side Buff Options",
-          desc: "Choose up to 5 buff keys to show in the report side Buffs card.",
-          type: {
-            name: "multicheck",
-            variant: "report-buffs compact",
-            maxSelections: 5,
-            data: hourlyReportSideBuffOptions,
-            triggerFunction: saveGeneralTriggerFunction,
-          },
-        },
-      ]);
-
-      buildStandardContainer(parentOther, "Keybinds", "", [
-        {
-          id: "start_keybind",
-          title: "Start Macro Keybind",
-          desc: "Click to record a new keybind for starting the macro",
-          type: {
-            name: "keybind",
-            triggerFunction: saveGeneralTriggerFunction,
-          },
-        },
-        {
-          id: "pause_keybind",
-          title: "Pause/Resume Macro Keybind",
-          desc: "Click to record a new keybind for pausing and resuming the macro",
-          type: {
-            name: "keybind",
-            triggerFunction: saveGeneralTriggerFunction,
-          },
-        },
-        {
-          id: "stop_keybind",
-          title: "Stop Macro Keybind",
-          desc: "Click to record a new keybind for stopping the macro",
-          type: {
-            name: "keybind",
-            triggerFunction: saveGeneralTriggerFunction,
-          },
-        },
-        {
-          id: "hotbar_buff_start_keybind",
-          title: "Start Hotbar Buff Keybind",
-          desc: "Click to record a new keybind for starting the Hotbar Buff tool",
-          type: {
-            name: "keybind",
-            triggerFunction: saveGeneralTriggerFunction,
+            name: "textbox_with_button",
+            inputId: "beta_commit_hash",
+            inputType: "string",
+            inputLimit: 7,
+            inputWidth: 12,
+            buttonId: "beta_update_button",
+            buttonText: "Test Update",
+            buttonWidth: 7,
+            buttonFunction: "triggerBetaUpdate()",
           },
         },
       ]);
@@ -709,50 +923,23 @@
             triggerFunction: "exportDebugFolder()",
           },
         },
-      ]);
-      
-      // Advanced: Beta Testing (input + button on same row)
-      buildStandardContainer(parentOther, "Advanced", "", [
         {
-          id: "beta_update_row",
-          title: "Beta Testing",
-          desc: "Enter a 7-character code from the Fuzzy Macro Discord server.",
+          id: "open_log_folder_button",
+          title: "Open Log Folder",
+          desc: "Opens the folder with errors.log, which records crashes with their stack trace. Send it to support if the macro crashes.",
           type: {
-            name: "textbox_with_button",
-            inputId: "beta_commit_hash",
-            inputType: "string",
-            inputLimit: 7,
-            inputWidth: 12,
-            buttonId: "beta_update_button",
-            buttonText: "Test Update",
-            buttonWidth: 7,
-            buttonFunction: "triggerBetaUpdate()",
+            name: "button",
+            text: "Open Log Folder",
+            triggerFunction: "openLogFolder()",
           },
         },
       ]);
-
-      parentOther.insertAdjacentHTML("beforeend", `
-        <details class="model-downloads">
-          <summary>
-            <span>AI Models</span>
-            <span id="model-download-summary" class="model-download-summary">Checking…</span>
-          </summary>
-          <div class="model-download-content">
-            <p>Download only the AI models that are missing from this Mac.</p>
-            <div class="model-download-actions">
-              <button id="download-missing-models-button" class="purple-button" type="button" onclick="downloadMissingModels()">Download Missing Models</button>
-            </div>
-            <div id="model-download-status" class="model-download-status" aria-live="polite">Checking installed models…</div>
-            <div id="model-download-list" class="model-download-list"></div>
-          </div>
-        </details>
-      `);
     </script>
   </div>
-  <div id="discord" class="standard-container sub-tab-panel" style="display: none">
+  <div id="discord" class="sub-tab-panel" style="display: none">
     <script>
       const parentDiscord = document.getElementById("discord");
-      buildStandardContainer(parentDiscord, "Discord Delivery", "", [
+      buildStandardContainer(parentDiscord, "Setup", "", [
         {
           id: "discord_delivery_mode",
           title: "Delivery Mode",
@@ -780,13 +967,19 @@
           },
         },
         {
-          id: "webhook_time_format",
-          title: "Webhook Time Format",
-          desc: "Choose between 12-hour (AM/PM) or 24-hour format for webhook message timestamps",
+          id: "discord_command_style",
+          title: "Command Style",
+          desc: "",
           type: {
             name: "dropdown",
-            data: [12, 24],
-            triggerFunction: saveGeneralTriggerFunction,
+            data: [
+              { label: "Slash (/)", value: "slash" },
+              { label: "Prefix (fuzz!)", value: "prefix" },
+            ],
+            default: "slash",
+            length: 13,
+            // refresh after the save, so a rejected save shows the restored value's example
+            triggerFunction: "Promise.resolve(saveSetting(this, 'general')).finally(updateDiscordCommandStyleText);",
           },
         },
         {
@@ -803,7 +996,7 @@
         {
           id: "discord_channel_id",
           title: "Channel ID",
-          desc: "Default Discord channel ID used for bot-sent notifications.",
+          desc: "Default Discord channel ID (or channel link) used for bot-sent notifications.",
           type: {
             name: "textbox",
             inputType: "string",
@@ -822,7 +1015,7 @@
         },
       ]);
 
-      buildStandardContainer(parentDiscord, "Message Options", "", [
+      buildStandardContainer(parentDiscord, "Messages", "", [
         {
           id: "send_screenshot",
           title: "Send Screenshots",
@@ -850,33 +1043,73 @@
             triggerFunction: saveGeneralTriggerFunction,
           },
         },
-      ]);
-
-      const discordRouteCategories = [
-        ["route_macro_status", "Macro", "Start, stop, pause, resume, and profile messages"],
-        ["route_reports", "Reports", "Hourly and final report images"],
-        ["route_gathering", "Gathering", "Gathering start/end and live gather report messages"],
-        ["route_combat", "Combat", "Mobs, Vicious Bee, and character death messages"],
-        ["route_activities", "Activities", "Boosts, crafting, stickers, ant challenge, planters, quests, collectibles, and conversion messages"],
-        ["route_system", "System", "Critical errors, disconnects, stream messages, and other system-level notices"],
-      ];
-
-      buildStandardContainer(
-        parentDiscord,
-        "Notification Routes",
-        "Optional category-specific destinations. Paste a Discord webhook URL or a Discord channel ID.",
-        discordRouteCategories.map(([routeId, title, desc]) => ({
-          id: routeId,
-          title,
-          desc,
+        {
+          id: "webhook_time_format",
+          title: "Webhook Time Format",
+          desc: "Choose between 12-hour (AM/PM) or 24-hour format for webhook message timestamps",
           type: {
-            name: "textbox",
-            inputType: "string",
-            length: 16,
+            name: "dropdown",
+            data: [12, 24],
+            default: 24,
             triggerFunction: saveGeneralTriggerFunction,
           },
-        }))
-      );
+        },
+      ]);
+
+      buildStandardContainer(parentDiscord, "Hourly / Session Reports", "", [
+        {
+          id: "hourly_report_time_format",
+          title: "Report Time Format",
+          desc: "Choose between 12-hour (AM/PM) or 24-hour format for report time labels",
+          type: {
+            name: "dropdown",
+            data: [12, 24],
+            default: 24,
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "hourly_report_card_layout",
+          title: "Card Report Layout",
+          desc: "Show the first 9 tracked buffs on their own graph cards with a larger honey chart. Turn off for the original report layout",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "item_monitor",
+          title: "Item Monitor",
+          desc: "Track loot toast popups (+N Item) and send a separate Item Monitor report with hourly/session reports",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "hourly_report_uptime_buffs",
+          title: "Buff Uptime Options",
+          desc: "Choose buff keys to track for hourly/session reports. The first 16 selected keys are visible (9 with the card layout).",
+          type: {
+            name: "multicheck",
+            variant: "report-buffs",
+            data: hourlyReportUptimeBuffOptions,
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "hourly_report_hourly_buffs",
+          title: "Side Buff Options",
+          desc: "Choose up to 5 buff keys to show in the report side Buffs card.",
+          type: {
+            name: "multicheck",
+            variant: "report-buffs compact",
+            maxSelections: 5,
+            data: hourlyReportSideBuffOptions,
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+      ]);
 
       buildStandardContainer(parentDiscord, "Discord Pings", "", [
         {
@@ -918,6 +1151,25 @@
           },
         },
         {
+          id: "ping_emergency_balloon",
+          title: "Emergency Balloon",
+          desc: "Ping when the balloon hasn't been converted by the emergency time. Pings once per balloon",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "emergency_balloon_mins",
+          title: "Emergency Balloon Time (m)",
+          desc: "Minutes since the last balloon conversion before the emergency ping is sent. Set it higher than the convert balloon settings",
+          type: {
+            name: "textbox",
+            inputType: "int",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
           id: "ping_hourly_reports",
           title: "Hourly/Session Reports",
           desc: "Ping when hourly or session reports are sent",
@@ -935,7 +1187,102 @@
             triggerFunction: saveGeneralTriggerFunction,
           },
         },
+        {
+          id: "ping_windy_bee",
+          title: "Windy Bee Spawn",
+          desc: "Ping when a Windy Bee spawn announcement is detected",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "ping_gummyball",
+          title: "Gummyball Buff",
+          desc: "Ping when the 8x or 9x Gummyball buff appears",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "ping_guiding_star",
+          title: "Guiding Star",
+          desc: "Ping when a Guiding Star field announcement is detected",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "ping_night",
+          title: "Night Detected",
+          desc: "Ping when night is detected (requires Stinger Hunt)",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
       ]);
+
+      buildStandardContainer(parentDiscord, "Stream", "Stream your screen in real-time through a web link. Visit the gitbook for instructions on how to set it up", [
+        {
+          id: "enable_stream",
+          title: "Enable Stream",
+          desc: "Automatically start streaming",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+        {
+          id: "pin_stream_url",
+          title: "Pin Stream URL in Discord",
+          desc: "Automatically pin the stream URL message in Discord when streaming starts.<br>Requires both Discord Bot and Webhook to be enabled",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        },
+      ]);
+
+      parentDiscord.insertAdjacentHTML("beforeend", `
+        <details class="model-downloads">
+          <summary>
+            <span>Advanced</span>
+            <span class="model-download-summary">Notification routes and bot command permissions</span>
+          </summary>
+          <div id="discord-advanced" class="model-download-content"></div>
+        </details>
+      `);
+      const advancedDiscord = document.getElementById("discord-advanced");
+
+      const discordRouteCategories = [
+        ["route_macro_status", "Macro", "Start, stop, pause, resume, and profile messages"],
+        ["route_reports", "Reports", "Hourly and final report images"],
+        ["route_gathering", "Gathering", "Gathering start/end and live gather report messages"],
+        ["route_combat", "Combat", "Mobs, Vicious Bee, and character death messages"],
+        ["route_activities", "Activities", "Boosts, crafting, stickers, ant challenge, planters, quests, collectibles, and conversion messages"],
+        ["route_badges", "Badges", "Badge scan, claim, and badge gather messages"],
+        ["route_system", "System", "Critical errors, disconnects, stream messages, and other system-level notices"],
+      ];
+
+      buildStandardContainer(
+        advancedDiscord,
+        "Notification Routes",
+        "Optional. Leave a box blank to use the default webhook. Paste a webhook URL (https://discord.com/api/webhooks/...), a numeric Discord channel ID, or a channel link (right-click a channel, Copy Link).",
+        discordRouteCategories.map(([routeId, title, desc]) => ({
+          id: routeId,
+          title,
+          desc,
+          type: {
+            name: "textbox",
+            inputType: "string",
+            length: 16,
+            triggerFunction: saveGeneralTriggerFunction,
+          },
+        }))
+      );
 
       const discordPermissionCategories = [
         [
@@ -946,12 +1293,12 @@
         [
           "discord_permission_observation_ids",
           "Observation",
-          "Commands: /battery, /logs, /nectar, /screenshot, /status, /tasklist, /plantertimers.",
+          "Commands: /battery, /logs, /nectar, /screenshot, /status, /tasklist, /plantertimers, /cooldowns.",
         ],
         [
           "discord_permission_macro_control_ids",
           "Macro Control",
-          "Commands: /start, /stop, /pause, /resume, /rejoin.",
+          "Commands: /start, /stop, /pause, /resume, /rejoin, /skipserver.",
         ],
         [
           "discord_permission_task_interrupt_ids",
@@ -981,12 +1328,12 @@
         [
           "discord_permission_reports_ids",
           "Reports",
-          "Commands: /hourlyreport, /session.",
+          "Commands: /hourlyreport, /session, /interactivereport, /vicstats.",
         ],
       ];
 
       buildStandardContainer(
-        parentDiscord,
+        advancedDiscord,
         "Bot Command Permissions",
         "Enter Discord user IDs allowed to use each category. Separate multiple IDs with commas. Leave a category blank to allow everyone.",
         discordPermissionCategories.map(([id, title, desc]) => ({
@@ -1004,40 +1351,10 @@
 
     </script>
   </div>
-  <div id="stream" class="standard-container sub-tab-panel" style="display: none">
-    <script>
-      const parentStream = document.getElementById("stream");
-      buildStandardContainer(
-        parentStream,
-        "Stream",
-        "Stream your screen in real-time through a web link. Visit the gitbook for instructions on how to set it up",
-        [
-          {
-            id: "enable_stream",
-            title: "Enable Stream",
-            desc: "Automatically start streaming",
-            type: {
-              name: "checkbox",
-              triggerFunction: saveGeneralTriggerFunction,
-            },
-          },
-          {
-            id: "pin_stream_url",
-            title: "Pin Stream URL in Discord",
-            desc: "Automatically pin the stream URL message in Discord when streaming starts.<br>Requires both Discord Bot and Webhook to be enabled",
-            type: {
-              name: "checkbox",
-              triggerFunction: saveGeneralTriggerFunction,
-            },
-          },
-        ]
-      );
-    </script>
-  </div>
 
 
 
-  <div id="profiles" class="standard-container sub-tab-panel" style="display: none">
+  <div id="profiles" class="sub-tab-panel" style="display: none">
     <style>
       .profile-card {
         background: var(--surface);

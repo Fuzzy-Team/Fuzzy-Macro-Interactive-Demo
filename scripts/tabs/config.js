@@ -28,13 +28,21 @@ async function switchConfigTab(target) {
 
 async function loadConfig() {
   const settings = await loadAllSettings();
+  setDropdownData("hidden_patterns", await eel.getPatterns()());
+  // only macOS can list installed fonts, so the Font row is hidden (and not searchable) elsewhere
+  const fonts = await eel.getSystemFonts()();
+  setDropdownData("gui_font", [{ label: "Default (Poppins)", value: "default" }, ...fonts]);
+  document.getElementById("gui_font").closest("form").style.display = fonts.length ? "flex" : "none";
   loadInputs(settings);
   updateDiscordUniversalRouteText();
   await loadModelStatus();
+  resumeModelDownload();
 
   // Restore active subtab
+  // a remembered sub-tab that no longer exists (the old Stream tab) opens the first one
   switchConfigTab(
-    document.getElementById(getActiveSubtab("activeConfigSubtab", "setting-bss"))
+    document.getElementById(getActiveSubtab("activeConfigSubtab", "setting-bss")) ||
+      document.getElementById("setting-bss")
   );
 
   // Initialize drag and drop for priority list
@@ -47,6 +55,60 @@ async function loadConfig() {
   initializeQuickActions();
 }
 
+async function saveHiddenPatterns(ele) {
+  await saveSetting(ele, "general");
+  await loadGatherPatterns();
+  showGatherPatternOptions(getSelectedGatherPattern());
+}
+
+//the page address picks the navigation (see index.html), so reload into the other one
+async function saveTopNav(ele) {
+  await saveSetting(ele, "general");
+  location.href = location.pathname + (ele.checked ? "?nav=top" : "");
+}
+
+//Sprinkler and item slots: Config > Bee Swarm with the sidebar, Boost > Hotbar with the top bar
+function hotbarItemSettings() {
+  return [
+    {
+      id: "sprinkler_type",
+      title: "Sprinkler Type",
+      desc: "The type of sprinkler that you use",
+      type: { name: "dropdown", data: ["Basic", "Silver", "Golden", "Diamond", "Saturator"], triggerFunction: saveGeneralTriggerFunction },
+    },
+    {
+      id: "spread_sprinklers",
+      title: "Spread Out Sprinklers",
+      desc: "Place Silver, Golden and Diamond sprinklers across the field when gathering. When off, they are all placed in one spot",
+      type: { name: "checkbox", triggerFunction: saveGeneralTriggerFunction },
+    },
+    {
+      id: "sprinkler_spacing",
+      title: "Sprinkler Spacing (studs)",
+      desc: "With Spread Out Sprinklers on: studs between Silver, Golden and Diamond sprinklers, placed around the start location. Set to 0 to spread them across the whole field",
+      type: { name: "textbox", inputType: "int", inputLimit: 3, triggerFunction: saveGeneralTriggerFunction },
+    },
+    {
+      id: "sprinkler_slot",
+      title: "Sprinkler Slot",
+      desc: "The hotbar slot of the sprinkler",
+      type: { name: "dropdown", data: [1, 2, 3, 4, 5, 6], triggerFunction: saveGeneralTriggerFunction },
+    },
+    {
+      id: "goo_slot",
+      title: "Gumdrop Slot",
+      desc: "The hotbar slot of your gumdrops, used for goo in fields, goo quests, and the glue dispenser",
+      type: { name: "dropdown", data: [1, 2, 3, 4, 5, 6, 7], triggerFunction: saveGeneralTriggerFunction },
+    },
+    {
+      id: "glitter_slot",
+      title: "Glitter Slot",
+      desc: "The hotbar slot of your Glitter, used by field booster extending. Set to 0 to find Glitter in the inventory. Auto Field Boost and alts have their own Glitter slots.",
+      type: { name: "dropdown", data: [0, 1, 2, 3, 4, 5, 6, 7], triggerFunction: saveGeneralTriggerFunction },
+    },
+  ];
+}
+
 function formatModelSize(sizeBytes) {
   if (!sizeBytes) return "";
   return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -54,18 +116,18 @@ function formatModelSize(sizeBytes) {
 
 const MODEL_PRESENTATION = {
   "token_detection_standard.mlmodelc": { group: "Standard", label: "Token Detection" },
-  "blooms-and-petals-standard.mlmodelc": { group: "Standard", label: "Blooms & Petals" },
   "sprinkler_detection_standard.mlmodelc": { group: "Standard", label: "Sprinkler Detection" },
-  "token_detection_small.mlmodelc": { group: "Small", label: "Token Detection" },
-  "loot_detection_small.mlmodelc": { group: "Small", label: "Loot Detection" },
-  "token_detection_mini.mlmodelc": { group: "Mini", label: "Token Detection" },
-  "loot_detection_mini.mlmodelc": { group: "Mini", label: "Loot Detection" },
-  "Blooms-and-petals-mini.mlmodelc": { group: "Mini", label: "Blooms & Petals" },
-  "Blooms-and-petals-light.mlmodelc": { group: "Small", label: "Blooms & Petals" },
+  "bloom_detection_standard.mlmodelc": { group: "Standard", label: "Bloom Detection" },
+  "bloom_detection_light.mlmodelc": { group: "Small", label: "Bloom Detection" },
+  "bloom_detection_mini.mlmodelc": { group: "Mini", label: "Bloom Detection" },
+  "vicious_bee.onnx": { group: "Vicious Bee", label: "Vicious Bee Detection" },
   "token_detection_standard.onnx": { group: "Standard", label: "Token Detection" },
   "sprinkler_detection_standard.onnx": { group: "Standard", label: "Sprinkler Detection" },
+  "bloom_detection_standard.onnx": { group: "Standard", label: "Bloom Detection" },
+  "bloom_detection_light.onnx": { group: "Small", label: "Bloom Detection" },
+  "bloom_detection_mini.onnx": { group: "Mini", label: "Bloom Detection" },
 };
-const MODEL_GROUP_ORDER = ["Standard", "Small", "Mini"];
+const MODEL_GROUP_ORDER = ["Standard", "Small", "Mini", "Vicious Bee"];
 
 function getModelPresentation(model) {
   return MODEL_PRESENTATION[model.name] || { group: "Other", label: "AI Model" };
@@ -102,7 +164,10 @@ async function loadModelStatus() {
     const statusMessage = missingCount
       ? `${missingCount} model${missingCount === 1 ? "" : "s"} missing.`
       : "All supported models are installed.";
-    setModelDownloadStatus(statusMessage);
+    // A download owns the status line and must not have its per-model buttons
+    // re-enabled by a list refresh (for example when the profile switches).
+    const inFlight = modelDownloadInFlight;
+    if (!inFlight) setModelDownloadStatus(statusMessage);
     setModelDownloadSummary(missingCount ? `${missingCount} missing` : "All installed");
     list.replaceChildren();
     const modelsByGroup = models.reduce((groups, model) => {
@@ -149,33 +214,98 @@ async function loadModelStatus() {
       });
       list.appendChild(section);
     });
+    if (inFlight) setModelDownloadButtonsDisabled(true);
   } catch (error) {
     console.error("Could not load model status:", error);
-    setModelDownloadStatus("Could not check installed models.", true);
-    setModelDownloadSummary("Unavailable");
+    if (!modelDownloadInFlight) {
+      setModelDownloadStatus("Could not check installed models.", true);
+      setModelDownloadSummary("Unavailable");
+    }
   }
+}
+
+let modelDownloadInFlight = false;
+
+async function waitForModelDownload() {
+  if (!window.eel || typeof eel.getModelDownloadStatus !== "function") return null;
+  while (true) {
+    let status = null;
+    try {
+      status = await eel.getModelDownloadStatus()();
+    } catch (error) {
+      console.error("Could not read model download status:", error);
+      return null;
+    }
+    if (!status) return null;
+    if (!status.running) return status.result;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
+
+async function applyModelDownloadResult(result) {
+  if (!result) {
+    setModelDownloadStatus("The model download stopped before it reported a result.", true);
+    return;
+  }
+  if (!result.ok) {
+    setModelDownloadStatus(
+      result.failures ? "Some models could not be downloaded. Check your internet connection and try again." : (result.message || "Could not download models."),
+      true
+    );
+    return;
+  }
+  setModelDownloadStatus(result.message || "Model download complete.");
+  await loadModelStatus();
 }
 
 async function downloadMissingModels(modelNames = null) {
   if (!window.eel || typeof eel.downloadMissingModels !== "function") return;
+  if (modelDownloadInFlight) return;
+  modelDownloadInFlight = true;
   setModelDownloadButtonsDisabled(true);
-  setModelDownloadStatus("Downloading models… This can take a few minutes.");
+  setModelDownloadStatus("Starting model download…");
 
   try {
-    const result = await eel.downloadMissingModels(modelNames)();
-    if (!result?.ok) {
-      setModelDownloadStatus(
-        result?.failures ? "Some models could not be downloaded. Check your internet connection and try again." : (result?.message || "Could not download models."),
-        true
-      );
+    const start = await eel.downloadMissingModels(modelNames)();
+    if (!start?.ok) {
+      setModelDownloadStatus(start?.message || "Could not start the model download.", true);
       return;
     }
-    setModelDownloadStatus(result.message || "Model download complete.");
-    await loadModelStatus();
+    setModelDownloadStatus("Downloading models… This can take a few minutes.");
+    const result = await waitForModelDownload();
+    await applyModelDownloadResult(result);
   } catch (error) {
     console.error("Could not download models:", error);
     setModelDownloadStatus(`Could not download models: ${error}`, true);
   } finally {
+    modelDownloadInFlight = false;
+    setModelDownloadButtonsDisabled(false);
+  }
+}
+
+async function resumeModelDownload() {
+  if (!window.eel || typeof eel.getModelDownloadStatus !== "function") return;
+  if (modelDownloadInFlight) return;
+
+  modelDownloadInFlight = true;
+  let status = null;
+  try {
+    status = await eel.getModelDownloadStatus()();
+  } catch (error) {
+    console.error("Could not read model download status:", error);
+  }
+  if (!status?.running) {
+    modelDownloadInFlight = false;
+    setModelDownloadButtonsDisabled(false);
+    return;
+  }
+
+  try {
+    setModelDownloadButtonsDisabled(true);
+    setModelDownloadStatus("Downloading models… This can take a few minutes.");
+    await applyModelDownloadResult(await waitForModelDownload());
+  } finally {
+    modelDownloadInFlight = false;
     setModelDownloadButtonsDisabled(false);
   }
 }
@@ -239,7 +369,7 @@ function initializeDragAndDrop() {
 
     container.addEventListener("dragstart", (e) => {
       draggedElement = e.target.closest(".drag-item");
-      if (!draggedElement || draggedElement.classList.contains("priority-locked")) {
+      if (!draggedElement) {
         e.preventDefault();
         draggedElement = null;
         return;
@@ -253,9 +383,6 @@ function initializeDragAndDrop() {
       if (draggedElement) {
         draggedElement.classList.remove("dragging");
         draggedElement = null;
-        if (typeof reapplyPriorityLockedPositions === "function") {
-          reapplyPriorityLockedPositions(container);
-        }
         saveDragOrder(container);
       }
     });
@@ -264,17 +391,22 @@ function initializeDragAndDrop() {
       e.preventDefault();
       e.dataTransfer.dropEffect = "move";
 
-      const draggable = container.querySelector(".drag-item.dragging");
+      const draggable = container.querySelector(".dragging");
       if (!draggable) return;
 
       const afterElement = getDragAfterElement(container, e.clientY);
       if (afterElement == null) {
-        container.appendChild(draggable);
+        // Below every visible row: land right after the last visible
+        // one, so rows hidden by the search box keep their place below it.
+        const visible = getDragElements(container);
+        const last = visible[visible.length - 1];
+        if (last && last.nextSibling) {
+          container.insertBefore(draggable, last.nextSibling);
+        } else {
+          container.appendChild(draggable);
+        }
       } else {
         container.insertBefore(draggable, afterElement);
-      }
-      if (typeof reapplyPriorityLockedPositions === "function") {
-        reapplyPriorityLockedPositions(container);
       }
     });
 
@@ -288,12 +420,15 @@ function initializeDragAndDrop() {
   });
 }
 
+// Visible drag targets in DOM order.
+function getDragElements(container) {
+  return [...container.querySelectorAll(".drag-item:not(.dragging)")].filter(
+    (element) => element.style.display !== "none"
+  );
+}
+
 function getDragAfterElement(container, y) {
-  const draggableElements = [
-    ...container.querySelectorAll(
-      ".drag-item:not(.dragging):not(.priority-locked)"
-    ),
-  ];
+  const draggableElements = getDragElements(container);
 
   return draggableElements.reduce(
     (closest, child) => {
@@ -323,15 +458,6 @@ function saveDragOrder(container) {
   eel.saveDictProfileSettings(data);
 }
 
-function updatePriorityLockHeaderVisibility(container, searchTerm = "") {
-  if (!container) return;
-  const term = String(searchTerm || "").toLowerCase().trim();
-  container.querySelectorAll(".priority-lock-header").forEach((header) => {
-    const text = header.textContent.toLowerCase();
-    header.style.display = !term || text.includes(term) ? "" : "none";
-  });
-}
-
 function initializePrioritySearch() {
   const searchInput = document.getElementById("priority-search-input");
   if (!searchInput) return;
@@ -349,13 +475,18 @@ function initializePrioritySearch() {
     items.forEach((item) => {
       const text =
         item.querySelector(".drag-text")?.textContent.toLowerCase() || "";
-      if (searchTerm === "" || text.includes(searchTerm)) {
+      const chip =
+        item.querySelector(".category-badge")?.textContent.toLowerCase() || "";
+      if (
+        searchTerm === "" ||
+        text.includes(searchTerm) ||
+        chip.includes(searchTerm)
+      ) {
           item.style.display = "";
       } else {
           item.style.display = "none";
       }
     });
-    updatePriorityLockHeaderVisibility(container, searchTerm);
   });
 }
 
@@ -370,19 +501,10 @@ function initializeQuickActions() {
     if (e.target.classList.contains("move-to-top")) {
       const item = e.target.closest(".drag-item");
       const container = item?.parentElement;
-      if (!container || !item || item.classList.contains("priority-locked")) {
+      if (!container || !item) {
         return;
       }
-      const unlocked = [
-        ...container.querySelectorAll(".drag-item:not(.priority-locked)"),
-      ];
-      const firstUnlocked = unlocked[0];
-      if (firstUnlocked) {
-        container.insertBefore(item, firstUnlocked);
-      }
-      if (typeof reapplyPriorityLockedPositions === "function") {
-        reapplyPriorityLockedPositions(container);
-      }
+      container.insertBefore(item, container.firstElementChild);
       saveDragOrder(container);
     }
 
@@ -390,23 +512,10 @@ function initializeQuickActions() {
     if (e.target.classList.contains("move-to-bottom")) {
       const item = e.target.closest(".drag-item");
       const container = item?.parentElement;
-      if (!container || !item || item.classList.contains("priority-locked")) {
+      if (!container || !item) {
         return;
       }
-      const unlocked = [
-        ...container.querySelectorAll(".drag-item:not(.priority-locked)"),
-      ];
-      const lastUnlocked = unlocked[unlocked.length - 1];
-      if (lastUnlocked) {
-        if (lastUnlocked.nextSibling) {
-          container.insertBefore(item, lastUnlocked.nextSibling);
-        } else {
-          container.appendChild(item);
-        }
-      }
-      if (typeof reapplyPriorityLockedPositions === "function") {
-        reapplyPriorityLockedPositions(container);
-      }
+      container.appendChild(item);
       saveDragOrder(container);
     }
   });
@@ -427,6 +536,7 @@ async function resetTaskPriorities() {
 
     const settings = await loadAllSettings();
     loadInputs(settings);
+    updateDiscordUniversalRouteText();
     if (typeof loadTasks === "function") {
       await loadTasks();
     }
@@ -438,8 +548,8 @@ async function resetTaskPriorities() {
   }
 }
 
-$("#config-placeholder", loadConfig)
-  .load("../htmlImports/tabs/config.html") //load config tab
+$("#config-placeholder")
+  .load("../htmlImports/tabs/config.html", loadConfig) //load config tab
   .on("click", ".config-tab-item", (event) =>
     switchConfigTab(event.currentTarget)
   ) //navigate between fields
@@ -457,6 +567,7 @@ Profiles subtab logic (migrated from tabs/profiles.js)
 async function loadProfiles() {
   const settings = await loadAllSettings();
   loadInputs(settings);
+  updateDiscordUniversalRouteText(); // loadInputs puts the saved command style back, which an old macOS ignores
 
   // Load profile list
   await loadProfileList();
@@ -488,7 +599,7 @@ async function loadProfileList() {
         profileItem.className = `profile-item ${isActive ? "active" : ""}`;
         profileItem.innerHTML = `
           <div style="display: flex; align-items: center;">
-            <span class="profile-item-name">${profile}</span>
+            <span class="profile-item-name"></span>
             ${
               isActive
                 ? '<span class="current-profile-badge">ACTIVE</span>'
@@ -498,16 +609,23 @@ async function loadProfileList() {
           <div class="profile-item-actions">
             ${
               !isActive
-                ? `<button class="profile-btn profile-btn-primary" onclick="switchToProfile('${profile}')">Switch</button>`
+                ? '<button class="profile-btn profile-btn-primary">Switch</button>'
                 : ""
             }
             ${
               !isActive && profiles.length > 1
-                ? `<button class="profile-btn profile-btn-danger" onclick="deleteProfileConfirm('${profile}')">Delete</button>`
+                ? '<button class="profile-btn profile-btn-danger">Delete</button>'
                 : ""
             }
           </div>
         `;
+        profileItem.querySelector(".profile-item-name").textContent = profile;
+        profileItem
+          .querySelector(".profile-btn-primary")
+          ?.addEventListener("click", () => switchToProfile(profile));
+        profileItem
+          .querySelector(".profile-btn-danger")
+          ?.addEventListener("click", () => deleteProfileConfirm(profile));
         profileList.appendChild(profileItem);
       });
     }
@@ -567,6 +685,11 @@ async function switchToProfile(profileName) {
 
 async function refreshAllSettings() {
   try {
+    // First, so alarm writes stay off from the start of the switch until the new profile's alarms load.
+    if (typeof restoreAlarms === "function") {
+      await restoreAlarms();
+    }
+
     // Load all settings from the new profile
     const settings = await loadAllSettings();
 
@@ -619,6 +742,14 @@ async function refreshAllSettings() {
       await loadConfig();
     }
 
+    // SSA Roller settings are profile data outside loadInputs; refresh its form too.
+    if (typeof restoreSsaRollerSettings === "function") {
+      await restoreSsaRollerSettings();
+    }
+    if (typeof restoreMutationRollingSettings === "function") {
+      await restoreMutationRollingSettings();
+    }
+
     console.log("All settings refreshed for new profile");
   } catch (error) {
     console.error("Error refreshing settings:", error);
@@ -640,6 +771,41 @@ function updateDiscordUniversalRouteText() {
   if (botTokenForm) botTokenForm.style.display = mode === "webhook" ? "none" : "flex";
   if (webhookForm) webhookForm.style.display = mode === "discord_bot" ? "none" : "flex";
   if (channelForm) channelForm.style.display = mode === "discord_bot" ? "flex" : "none";
+  updateDiscordCommandStyleText();
+}
+
+// Shows which activation command the bot answers to. Old macOS (discord.py 1.x) only supports fuzz!, so the choice is locked there.
+async function updateDiscordCommandStyleText() {
+  const styleElement = document.getElementById("discord_command_style");
+  const modeElement = document.getElementById("discord_delivery_mode");
+  const form = styleElement?.closest("form");
+  if (!styleElement || !form) return;
+
+  let legacy = false;
+  try {
+    legacy = await eel.usesLegacyDiscordBot()();
+  } catch (error) {
+    console.error("Could not check the Discord bot version:", error);
+  }
+  if (legacy) setDropdownValue(styleElement, "prefix");
+  const prefix = legacy || getDropdownValue(styleElement) === "prefix";
+
+  const mode = modeElement ? getDropdownValue(modeElement) || "both" : "both";
+  form.style.display = mode === "webhook" ? "none" : "flex";
+  styleElement.style.pointerEvents = legacy ? "none" : "";
+  styleElement.style.opacity = legacy ? "0.6" : "";
+
+  const desc = form.querySelector("p");
+  if (!desc) return;
+  const example = prefix ? "<code>fuzz!status</code>" : "<code>/status</code>";
+  let html = `Bot commands are currently typed as <strong>${prefix ? "fuzz!" : "/"}</strong>, for example ${example}.`;
+  if (legacy) {
+    html += " This macOS version only supports <code>fuzz!</code> commands.";
+  }
+  if (prefix) {
+    html += " Enable Message Content access in the Discord Developer Portal so the bot can read them. If it is unavailable, mention the bot instead, for example <code>@Bot status</code>.";
+  }
+  desc.innerHTML = html;
 }
 
 async function createNewProfile() {
@@ -781,6 +947,15 @@ function showImportModal(fileName) {
       profileNameInput.focus();
       profileNameInput.select();
 
+      // Re-opening the modal must not stack Enter handlers, or one Enter press
+      // would import the same file twice.
+      if (profileNameInput._keyHandler) {
+        profileNameInput.removeEventListener(
+          "keydown",
+          profileNameInput._keyHandler
+        );
+      }
+
       // Add keyboard event listener for Enter/Escape
       const handleKeyPress = function (e) {
         if (e.key === "Enter") {
@@ -876,9 +1051,11 @@ async function confirmImportProfile() {
 }
 
 // Set up file input event listener (called after HTML is loaded)
+// loadProfiles() runs on every visit to the Profiles subtab, so bind only once.
 function setupFileInputListener() {
   const importFileInput = document.getElementById("import-profile-file");
-  if (importFileInput) {
+  if (importFileInput && importFileInput.dataset.changeBound !== "true") {
+    importFileInput.dataset.changeBound = "true";
     importFileInput.addEventListener("change", function (e) {
       const fileNameDisplay = document.getElementById("import-file-name");
       console.log("File input changed, files:", e.target.files);
@@ -903,7 +1080,7 @@ function setupFileInputListener() {
       }
     });
     console.log("File input listener set up successfully");
-  } else {
+  } else if (!importFileInput) {
     console.error("Could not find import-profile-file element");
   }
 }
@@ -911,7 +1088,10 @@ function setupFileInputListener() {
 function showProfileStatus(elementId, message, type) {
   const statusElement = document.getElementById(elementId);
   if (statusElement) {
-    statusElement.innerHTML = `<div class="profile-status ${type}">${message}</div>`;
+    const status = document.createElement("div");
+    status.className = `profile-status ${type}`;
+    status.textContent = message;
+    statusElement.replaceChildren(status);
     // Clear status after 5 seconds
     setTimeout(() => {
       statusElement.innerHTML = "";
@@ -924,24 +1104,28 @@ async function triggerBetaUpdate() {
   const el = document.getElementById("beta_commit_hash");
   if (!el) return alert("Beta commit input not found.");
   const hash = el.value.trim();
-  const re = /^[0-9a-fA-F]{7}$/;
-  if (!re.test(hash)) return alert("Please enter a valid 7-character hex commit hash.");
+  const isLatest = hash.toLowerCase() === "latest";
+  if (!isLatest && !/^[0-9a-fA-F]{7}$/.test(hash)) {
+    return alert('Please enter a valid 7-character hex commit hash, or "latest".');
+  }
 
-  if (!confirm(`Update macro from commit ${hash}? This will backup and apply files.`)) return;
+  const target = isLatest ? "the latest main" : `commit ${hash}`;
+  if (!confirm(`Update macro from ${target}? This will backup and apply files.`)) return;
 
   try {
     if (window.updateProgress) window.updateProgress(0, `Starting update to ${hash}`);
     // call backend updater
-    const res = await eel.updateFromHash(hash)();
-    if (res) {
-      alert("Update started. The app may close to apply the update.");
-    } else {
-      alert("Update failed or was aborted. Check logs for details.");
-    }
+    // The app closes on success, so returning at all means the update failed.
+    await eel.updateFromHash(hash)();
+    alert("Update failed or was aborted. Check logs for details.");
   } catch (e) {
     console.error(e);
     alert("Error initiating update: " + e);
   }
+}
+
+function openLogFolder() {
+  eel.openLogFolder()();
 }
 
 // Export debug folder (profile, logs, system info)

@@ -1,5 +1,5 @@
-<div class="main-content-container">
-  <div id="collect-nav" class="sub-nav-bar poppins-regular" style="margin-bottom: 2rem;">
+<div class="page">
+  <div id="collect-nav" class="sub-nav-bar">
     <div id="collect-dispensers" class="collect-tab-item active">
       Dispensers
     </div>
@@ -15,9 +15,12 @@
     <div id="collect-blender" class="collect-tab-item">
       Blender
     </div>
+    <div id="collect-badges" class="collect-tab-item">
+      Badges
+    </div>
   </div>
 
-  <div id="collect-dispensers-tab" class="standard-container sub-tab-panel active">
+  <div id="collect-dispensers-tab" class="sub-tab-panel active">
     <script>
       const parentCollectDispensers = document.getElementById("collect-dispensers-tab");
       buildStandardContainer(parentCollectDispensers, "Regular ⏳", "", [
@@ -85,6 +88,15 @@
           },
         },
         {
+          id: "buy_ant_pass",
+          title: "Buy Ant Pass",
+          desc: "Spend tickets at the ant pass dispenser (same inventory limit as free)",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
           id: "robo_pass_dispenser",
           title: "(Free) Robo Pass Dispenser",
           desc: "Collect the free Robo Pass dispenser",
@@ -106,6 +118,15 @@
           id: "honeystorm",
           title: "Honey Storm",
           desc: "Summon a Honey Storm",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "honeystorm_collect_tokens",
+          title: "Collect Storm Tokens",
+          desc: "After summoning, gather the storm's Honey Tokens in Clover with AI Gathering",
           type: {
             name: "checkbox",
             triggerFunction: saveProfileTriggerFunction,
@@ -136,7 +157,7 @@
     </script>
   </div>
 
-  <div id="collect-activities-tab" class="standard-container sub-tab-panel">
+  <div id="collect-activities-tab" class="sub-tab-panel">
     <script>
       const parentCollectActivities = document.getElementById("collect-activities-tab");
       buildStandardContainer(parentCollectActivities, "Sticker Printer 🖨️", "", [
@@ -156,66 +177,6 @@
           type: {
             name: "dropdown",
             data: ["Basic", "Silver", "Gold", "Diamond", "Mythic"],
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-      ]);
-
-      buildStandardContainer(parentCollectActivities, "Mondo Buff 🐣", "", [
-        {
-          id: "mondo_buff",
-          title: "Enable Task",
-          desc: "Collect the mondo buff by doing some damage to mondo chick. Will not wait for it to die or collect its drops.<br>Note: The macro will only go to mondo in the first 10mins of the hour",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-        {
-          id: "mondo_buff_wait",
-          title: "Damage Mondo for X minutes",
-          desc: "The duration to attack mondo chick for. Decimals are allowed, e.g. 1.5 minutes = 90 seconds.",
-          type: {
-            name: "textbox",
-            inputType: "float",
-            inputLimit: 5,
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-        {
-          id: "mondo_buff_loot",
-          title: "Collect Loot From Mondo",
-          desc: "Collect loot when mondo chick is defeated.<br>Ignores the 'Damage Mondo for X mins' setting ",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-        {
-          id: "mondo_loot_times",
-          title: "Loops",
-          desc: "Requires 'Collect Loot From Mondo' active <br>How many loops while collecting loot<br>One loop is going up then down once.<br>1-2 is recommended",
-          type: {
-            name: "dropdown",
-            data: [1, 2, 3, 4, 5],
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-        {
-          id: "mondo_collect_token",
-          title: "Collect Tokens From Bees",
-          desc: "Collect tokens during from bees by moving every few seconds. <br> Recommend if you don't have a Cub Buddy.<br>Note: Your avatar may move slightly and drift away from the wall.<br> It is recommend to have a animation that minimizes slight movement.",
-          type: {
-            name: "checkbox",
-            triggerFunction: saveProfileTriggerFunction,
-          },
-        },
-        {
-          id: "mondo_buff_interrupt_gathering",
-          title: "Mondo Buff Interrupts gathering",
-          desc: "If mondo respawns while gathering, stop and collect its buff",
-          type: {
-            name: "checkbox",
             triggerFunction: saveProfileTriggerFunction,
           },
         },
@@ -314,6 +275,13 @@
         };
       });
 
+      const memoryMatchBoards = [
+        ["normal", "Memory Match"],
+        ["mega", "Mega Memory Match"],
+        ["extreme", "Extreme Memory Match"],
+        ["winter", "Winter Memory Match"],
+      ];
+
       buildStandardContainer(parentCollectActivities, "Memory Match 💭", "", [
         {
           id: "memory_match",
@@ -353,14 +321,35 @@
         },
         {
           id: "memory_match_rewards",
-          title: "Preferred Rewards",
-          desc: "When any rewards are selected, known matching pairs for those rewards are prioritized. Tile badges show where each reward can appear: N = normal, M = mega, E = extreme, W = winter. Leave empty to solve normally.",
+          title: "High-Priority Rewards",
+          desc: "When any rewards are selected, known matching pairs for those rewards are claimed first. They only rank rewards that are not disabled. Tile badges show where each reward can appear: N = normal, M = mega, E = extreme, W = winter. Leave empty to solve normally.",
           type: {
             name: "multicheck",
             data: memoryMatchRewardOptions,
             triggerFunction: saveProfileTriggerFunction,
           },
         },
+        {
+          id: "memory_match_disabled_rewards",
+          title: "Disabled Rewards",
+          desc: "Known matching pairs for the selected rewards are never claimed on any board, even on the last chance. Rewards the macro cannot recognize on a tile can still be matched. Quests that need pairs follow this too.",
+          type: {
+            name: "multicheck",
+            data: memoryMatchRewardOptions,
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        ...memoryMatchBoards.map(([board, name]) => ({
+          id: `memory_match_disabled_rewards_${board}`,
+          title: `${name} Rewards`,
+          desc: `Rewards this board may claim. Click a tile to turn it off for this board only. Rewards disabled for all boards stay off here too.`,
+          type: {
+            name: "multicheck",
+            inverted: true,
+            data: memoryMatchRewardOptions.filter((reward) => reward.types && reward.types.includes(board)),
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        })),
       ]);
 
       const windShrineItemsArray = toImgArray(blenderIcons);
@@ -397,11 +386,11 @@
         },
       ]);
 
-      buildStandardContainer(parentCollectActivities, "Guiding Star", "", [
+      buildStandardContainer(parentCollectActivities, "Ant Challenge 🎯", "", [
         {
-          id: "guiding_star_announcements",
-          title: "Announcements",
-          desc: "Announce detected Guiding Star fields in webhook/logs",
+          id: "ant_challenge",
+          title: "Enable Task",
+          desc: "Complete ant challenges. The macro will keep the ant amulet",
           type: {
             name: "checkbox",
             triggerFunction: saveProfileTriggerFunction,
@@ -411,7 +400,7 @@
     </script>
   </div>
 
-  <div id="collect-seasonal-tab" class="standard-container sub-tab-panel">
+  <div id="collect-seasonal-tab" class="sub-tab-panel">
     <script>
       const parentCollectSeasonal = document.getElementById("collect-seasonal-tab");
       buildStandardContainer(parentCollectSeasonal, "Beesmas 🎅🏻", "", [
@@ -505,7 +494,7 @@
       petalsImageContainer.style.cssText = "display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-top: 1rem; width: 100%;";
       petalsImageContainer.innerHTML = `
                 <img 
-                    src="./assets/cheatsheet/petals.png" 
+                    src="./assets/cheatsheet/petals.webp" 
                     alt="Petals and Blooms Cheat Sheet"
                     class="zoomable-image"
                     style="width: 100%; max-width: 600px; height: auto; border-radius: 8px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3); cursor: pointer;"
@@ -515,7 +504,7 @@
     </script>
   </div>
 
-  <div id="collect-sprouts-tab" class="standard-container sub-tab-panel">
+  <div id="collect-sprouts-tab" class="sub-tab-panel">
     <script>
       const parentCollectSprouts = document.getElementById("collect-sprouts-tab");
       const sproutFields = [
@@ -621,19 +610,33 @@
           },
         },
         {
-          id: "sprouts_ai_model",
-          title: "AI Model",
-          desc: "Model used to search for sprout drops. Loot models chase loot drops; token models use the token priority list.",
+          id: "moon_sprouts_enable",
+          title: "Moon Sprouts",
+          desc: "Only plant sprouts at night, to collect Moon Charms. Night is detected by the same grass check Stinger Hunt uses, and the macro waits until then.",
           type: {
-            name: "dropdown",
-            data: [
-              "Standard",
-              { label: "Loot Light (macOS 12+)", value: "loot_light" },
-              { label: "Token Light (macOS 12+)", value: "token_light" },
-              { label: "Loot Mini (macOS 12+)", value: "loot_mini" },
-              { label: "Token Mini (macOS 12+)", value: "token_mini" },
-            ],
-            triggerFunction: "saveSetting(this, 'profile'); refreshSproutAIModelOptions();",
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "moon_sprouts_count",
+          title: "Moon Sprouts Amount",
+          desc: "How many Magic Beans to plant each time night is detected.",
+          type: {
+            name: "textbox",
+            inputType: "int",
+            inputLimit: 3,
+            length: 6,
+            triggerFunction: "saveSetting(this, 'profile')",
+          },
+        },
+        {
+          id: "fireflies",
+          title: "Fireflies",
+          desc: "At night, fireflies land in Rose, Cactus, Pineapple, Spider, Strawberry or Bamboo and leave Moon Charms. With this on, a gather that starts at night in another field goes to the first of those fields in your gather list instead. Needs one of them in the list.",
+          type: {
+            name: "checkbox",
+            triggerFunction: saveProfileTriggerFunction,
           },
         },
         {
@@ -704,7 +707,7 @@
       sproutGuide.className = "sprout-guide-image-container";
       sproutGuide.innerHTML = `
         <img
-          src="./assets/cheatsheet/sprouts.png"
+          src="./assets/cheatsheet/sprouts.webp"
           alt="Sprout Drops Cheat Sheet"
           class="zoomable-image sprout-guide-image"
         />
@@ -714,7 +717,7 @@
     </script>
   </div>
 
-  <div id="collect-blender-tab" class="standard-container sub-tab-panel">
+  <div id="collect-blender-tab" class="sub-tab-panel">
     <script>
       const parentCollectBlender = document.getElementById("collect-blender-tab");
       buildStandardContainer(parentCollectBlender, "Blender", "", [
@@ -737,62 +740,162 @@
             triggerFunction: "clearBlenderData(this)",
           },
         },
+        {
+          title: "Craft Queue",
+          desc: "Crafts each slot in order, then starts over at slot 1. Empty slots and slots with 0 repeats are skipped.",
+          type: { name: "separator" },
+        },
       ]);
 
-      function blenderItemDropDownHTML(id) {
-        return buildInput(id, {
-          name: "dropdown",
-          data: fieldNectarArray,
-          triggerFunction: "saveSetting(this, 'profile')",
-        });
+      // one number box with - / + buttons and an on/off chip that overrides it
+      function blenderCounter(id, flagId, label, flagText, flagLabel, flagTitle, min, length) {
+        const save = "saveSetting(this, 'profile')";
+        return `
+          <div class="blender-field" data-label="${label}">
+            <input type="checkbox" class="blender-flag" id="${flagId}" aria-label="${flagLabel}" onchange="${save}">
+            <div class="blender-stepper">
+              <button type="button" class="blender-step" aria-label="Decrease ${label.toLowerCase()}" onclick="stepBlenderInput('${id}', -1, ${min})">−</button>
+              ${buildInput(id, { name: "textbox", triggerFunction: save, inputType: "int", length })}
+              <button type="button" class="blender-step" aria-label="Increase ${label.toLowerCase()}" onclick="stepBlenderInput('${id}', 1, ${min})">+</button>
+            </div>
+            <label class="blender-chip" for="${flagId}" title="${flagTitle}">${flagText}</label>
+          </div>`;
       }
 
+      // one queue card; the number is its drag handle. collect.js builds as many as the profile has.
       const blenderItemsArray = toImgArray(blenderIcons);
-      const blenderParent = document.getElementById("blender").parentElement;
-      const blenderItemSlots = 5;
-      for (let i = 1; i <= blenderItemSlots; i++) {
-        const blenderItemHTML = `
-                    <div class="seperator" style="margin-bottom: 1rem;"></div>
-                    <h3 class="poppins-semibold" style = "margin-bottom: 0.9rem;">Item ${i}</h3>
-                    <div style="display:flex; justify-content:space-between; align-items: flex-start; flex-wrap: wrap">
-                        <div style="display:flex; align-items: flex-end">
-                            <h4 class="poppins-regular" style = "margin-right: 0.7rem">Item:</h4>
-                            ${buildInput(`blender_item_${i}`,{
-                                name: "dropdown",
-                                data: blenderItemsArray,
-                                triggerFunction: "saveSetting(this, 'profile')",   
-                            })}
-                        </div>
-                        <div style="display:flex; align-items: flex-start;">
-                            <h4 class="poppins-regular" style = "margin-right: 0.7rem; margin-top: 0.7rem;">Quantity:</h4>
-                            <div>
-                                ${buildInput(`blender_quantity_${i}`, {name: "textbox", triggerFunction: "saveSetting(this, 'profile')", inputType: "int", length:7})}
-                                <div style="display:flex; margin-top: 0.3rem; width:100%; justify-content: space-between">
-                                    <div>
-                                        <h4 class="poppins-regular" style = "margin-top:0.5rem">Max:</h4>
-                                        <div class="poppins-regular" style="font-size:0.9rem; color: #adb4bc">Craft the<br>max quantity</div>
-                                    </div>
-                                    ${buildInput(`blender_quantity_max_${i}`, {name: "checkbox", triggerFunction: "saveSetting(this, 'profile')"})}
-                                </div>
-                            </div>
-                        </div>
-                        <div style="display:flex; align-items: flex-start;">
-                            <h4 class="poppins-regular" style = "margin-right: 0.7rem; margin-top: 0.7rem;">Repeat:</h4>
-                            <div>
-                                ${buildInput(`blender_repeat_${i}`, {name: "textbox", triggerFunction: "saveSetting(this, 'profile')", inputType: "int", length:6})}
-                                <div style="display:flex; margin-top: 0.3rem; width:calc(100% + 1rem); justify-content: space-between">
-                                    <div>
-                                        <h4 class="poppins-regular" style = "margin-top:0.5rem">Inf:</h4>
-                                        <div class="poppins-regular" style="font-size:0.9rem; color: #adb4bc">Repeat<br>infinitely</div>
-                                    </div>
-                                    ${buildInput(`blender_repeat_inf_${i}`, {name: "checkbox", triggerFunction: "saveSetting(this, 'profile')"})}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                `;
-        blenderParent.innerHTML += blenderItemHTML;
+      function blenderSlotHTML(i) {
+        return `
+          <div class="blender-slot" data-slot="${i}">
+            <div class="blender-slot-num" role="button" tabindex="0" draggable="true" title="Drag to reorder, or press Up or Down">${i}</div>
+            ${buildInput(`blender_item_${i}`, {
+              name: "dropdown",
+              data: blenderItemsArray,
+              triggerFunction: "saveSetting(this, 'profile')",
+            })}
+            ${blenderCounter(`blender_quantity_${i}`, `blender_quantity_max_${i}`, "Amount", "Max", "Craft the max quantity", "Craft the max quantity", 1, 4)}
+            ${blenderCounter(`blender_repeat_${i}`, `blender_repeat_inf_${i}`, "Repeat", "∞", "Repeat forever", "Repeat forever", 0, 4)}
+            <button type="button" class="blender-slot-remove" title="Remove this slot" onclick="removeBlenderSlot(this)">×</button>
+          </div>`;
       }
+      document.getElementById("blender").parentElement.insertAdjacentHTML("beforeend", `
+        <div class="blender-queue-box">
+          <div class="blender-queue-head" aria-hidden="true"><span></span><span>Item</span><span>Amount</span><span>Repeat</span><span></span></div>
+          <div class="blender-queue"></div>
+          <button type="button" class="blender-add" onclick="addBlenderSlot()">+ Add Slot</button>
+        </div>`);
+    </script>
+  </div>
+  <div id="collect-badges-tab" class="standard-container sub-tab-panel">
+    <script>
+      const parentCollectBadges = document.getElementById("collect-badges-tab");
+      const fieldBadgeOptions = [
+        ["sunflower_badge", "Sunflower"],
+        ["dandelion_badge", "Dandelion"],
+        ["mushroom_badge", "Mushroom"],
+        ["blue_flower_badge", "Blue Flower"],
+        ["clover_badge", "Clover"],
+        ["spider_badge", "Spider"],
+        ["strawberry_badge", "Strawberry"],
+        ["bamboo_badge", "Bamboo"],
+        ["pineapple_badge", "Pineapple"],
+        ["pumpkin_badge", "Pumpkin"],
+        ["cactus_badge", "Cactus"],
+        ["rose_badge", "Rose"],
+        ["pine_tree_badge", "Pine Tree"],
+        ["stump_badge", "Stump"],
+        ["coconut_badge", "Coconut"],
+        ["pepper_badge", "Pepper"],
+        ["hive_hub_badge", "Hive Hub"],
+        ["mountain_top_badge", "Mountain Top"],
+      ];
+
+      buildStandardContainer(
+        parentCollectBadges,
+        "Field Badges",
+        "Gather in a field until its badge tier is complete, then claim it. Enabled badges run from Config → Task Priority. Quest, battle, ability, playtime and sticker badges can't be gathered for.",
+        fieldBadgeOptions.map(([id, name]) => ({
+          id,
+          title: `${name} Badge`,
+          desc: `Gather in ${name} for this badge`,
+          type: { name: "checkbox", triggerFunction: saveProfileTriggerFunction },
+        }))
+      );
+
+      buildStandardContainer(parentCollectBadges, "Special Badges", "", [
+        {
+          id: "goo_badge",
+          title: "Goo Badge",
+          desc: "Gather in Pine Tree with goo on",
+          type: { name: "checkbox", triggerFunction: saveProfileTriggerFunction },
+        },
+        {
+          id: "honey_badge",
+          title: "Honey Badge",
+          desc: "Make honey in the field chosen by Hive Color",
+          type: { name: "checkbox", triggerFunction: saveProfileTriggerFunction },
+        },
+        {
+          id: "badge_honey_hive_color",
+          title: "Hive Color",
+          desc: "Blue and Mixed use Pine Tree, Red uses Pepper, White uses Pineapple",
+          type: {
+            name: "dropdown",
+            data: ["Blue", "Red", "White", "Mixed"],
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+      ]);
+
+      buildStandardContainer(parentCollectBadges, "Badge Gathering", "", [
+        {
+          id: "badge_gather_until",
+          title: "Gather Until",
+          desc: "Time: gather for the minutes below. Backpack: fill the backpack once. Badge Level: keep gathering, converting between backpacks, until the badge reaches its next tier.",
+          type: {
+            name: "dropdown",
+            data: [
+              { label: "Time", value: "time" },
+              { label: "Backpack", value: "backpack" },
+              { label: "Badge Level", value: "badge_level" },
+            ],
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "badge_gather_mins",
+          title: "Gather Until Mins",
+          desc: "Gather time when Gather Until is Time. Set to 0 to use the field time.",
+          type: {
+            name: "textbox",
+            inputType: "float",
+            inputLimit: 4,
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "badge_gather_return",
+          title: "Return To Hive",
+          desc: "Return behavior for badge gathers",
+          type: {
+            name: "dropdown",
+            data: ["No Override", "💀 Reset", "👟 Walk", "🔄 Rejoin", "🌱 Whirligig"],
+            triggerFunction: saveProfileTriggerFunction,
+          },
+        },
+        {
+          id: "badge_use_ai_gather",
+          title: "Use AI Gathering",
+          desc: "Gather every badge field with Fuzzy AI Gather, so no pattern is needed per field",
+          type: { name: "checkbox", triggerFunction: saveProfileTriggerFunction },
+        },
+        {
+          id: "badge_progress_watch",
+          title: "Keep Badge Menu Open",
+          desc: "Watch the badge menu while gathering, stop once the tier is ready, and show it in the live gather report",
+          type: { name: "checkbox", triggerFunction: saveProfileTriggerFunction },
+        },
+      ]);
     </script>
   </div>
 </div>

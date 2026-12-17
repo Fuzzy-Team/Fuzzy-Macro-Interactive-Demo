@@ -1,3 +1,8 @@
+// Escape text before interpolating it into innerHTML.
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
 // Expose a function to reset the update button from Python
 window.updateButtonReset = function () {
   const updateBtn = document.getElementById("update-btn");
@@ -6,6 +11,8 @@ window.updateButtonReset = function () {
     updateBtn.disabled = false;
     updateBtn.innerText = "Reset demo";
   }
+  const progress = document.getElementById("update-progress");
+  if (progress) progress.classList.add("d-none");
 };
 if (window.eel) eel.expose(window.updateButtonReset, 'updateButtonReset');
 
@@ -87,8 +94,8 @@ function showUpdateModal(updateInfo) {
       
       <p style="color: #b9bbbe; margin-bottom: 1.5rem; font-size: 0.95rem">
         A new version of Fuzzy Macro is available!<br><br>
-        Current version: <strong style="color: #dcddde">${updateInfo.current_version}</strong><br>
-        Latest version: <strong style="color: #7289da">${updateInfo.latest_version}</strong>
+        Current version: <strong style="color: #dcddde">${escapeHtml(updateInfo.current_version)}</strong><br>
+        Latest version: <strong style="color: #7289da">${escapeHtml(updateInfo.latest_version)}</strong>
       </p>
       
       <div style="margin-bottom: 1.5rem">
@@ -147,22 +154,33 @@ async function startUpdate() {
   }
 }
 
-// Ensure sidebar update button always works
-document.addEventListener("DOMContentLoaded", function () {
+// Show model downloads in the update progress bar. A real update takes over the bar.
+let showingModelProgress = false;
+async function showModelDownloadProgress() {
   const updateBtn = document.getElementById("update-btn");
-  if (updateBtn) {
-    updateBtn.addEventListener("click", async function (event) {
-      if (!event.currentTarget.classList.contains("active")) {
-        purpleButtonToggle(event.currentTarget, ["Reset demo", "Resetting"]);
-        event.currentTarget.disabled = true;
-        window.updateProgress(0, "Resetting demo");
-        if (window.eel && typeof eel.update === "function") {
-          await eel.update();
-        }
-      }
-    });
+  if (updateBtn && updateBtn.classList.contains("active")) return;
+  let state = null;
+  try {
+    state = await eel.getModelDownloadProgress()();
+  } catch (e) {
+    return;
   }
+  const progress = document.getElementById("update-progress");
+  if (!state) {
+    if (showingModelProgress && progress) progress.classList.add("d-none");
+    showingModelProgress = false;
+    return;
+  }
+  const [done, total] = state;
+  showingModelProgress = true;
+  progress.classList.remove("d-none");
+  document.getElementById("update-progress-bar").style.width = `${total ? (100 * done) / total : 100}%`;
+  document.getElementById("update-progress-label").textContent = `Downloading models (${done}/${total})`;
+  document.getElementById("update-progress-percent").textContent = `${total ? Math.round((100 * done) / total) : 100}%`;
+}
 
+document.addEventListener("DOMContentLoaded", function () {
+  if (window.eel) setInterval(showModelDownloadProgress, 1000);
   // Check for updates on startup (with a small delay to ensure eel is ready)
   setTimeout(() => {
     checkForUpdatesOnStartup();
@@ -197,6 +215,8 @@ function getInputValueFromElement(ele) {
     )
       return 0;
     if (!value) return "";
+    if (ele.dataset.inputType == "int") return parseInt(value, 10);
+    if (ele.dataset.inputType == "float") return parseFloat(value);
     return value;
   } else if (ele.tagName == "DIV" && ele.className.includes("custom-select")) {
     const value = getDropdownValue(ele);
@@ -205,9 +225,21 @@ function getInputValueFromElement(ele) {
   } else if (ele.tagName == "SELECT") {
     return ele.value;
   } else if (ele.tagName == "DIV" && ele.className.includes("multi-checklist")) {
-    return Array.from(ele.querySelectorAll("input[type='checkbox']:checked")).map((x) => x.value);
+    const inverted = ele.dataset.inverted === "true";
+    const values = Array.from(ele.querySelectorAll(`input[type='checkbox']${inverted ? ":not(:checked)" : ":checked"}`)).map((x) => x.value);
+    if (inverted && ele.id.startsWith("memory_match_disabled_rewards_")) {
+      // A reward disabled for all boards is shown off here, but that is not this board's own
+      // choice: keep it out of the saved list unless this board already had it off.
+      const saved = Array.isArray(cachedSettings[ele.id]) ? cachedSettings[ele.id] : [];
+      const globalList = document.getElementById("memory_match_disabled_rewards");
+      const globallyDisabled = new Set(
+        globalList ? Array.from(globalList.querySelectorAll("input[type='checkbox']:checked")).map((x) => x.value) : []
+      );
+      return values.filter((value) => saved.includes(value) || !globallyDisabled.has(value));
+    }
+    return values;
   } else if (ele.tagName == "INPUT" && ele.type == "range") {
-    return ele.value;
+    return ele.dataset.inputType == "float" ? parseFloat(ele.value) : parseInt(ele.value, 10);
   } else if (ele.tagName == "DIV" && ele.className.includes("keybind-input")) {
     return ele.dataset.keybind || "";
   }
@@ -226,13 +258,48 @@ async function loadSettings() {
   return await eel.loadSettings()();
 }
 
+//result of the most recent loadAllSettings call, for pollers that shouldn't reread the settings files every tick
+let cachedSettings = {};
+
 async function loadAllSettings() {
-  return await eel.loadAllSettings()();
+  cachedSettings = await eel.loadAllSettings()();
+  return cachedSettings;
+}
+
+// A reward disabled for all boards stays off in every board's reward list. The board lists are
+// inverted (a lit tile means the board may claim it), so only the display is changed here: the
+// saved board list is left alone and the tile comes back if the reward is enabled globally again.
+function syncMemoryMatchBoardRewardTiles() {
+  const globalList = document.getElementById("memory_match_disabled_rewards");
+  if (!globalList) return;
+  const globallyDisabled = new Set(
+    Array.from(globalList.querySelectorAll("input[type='checkbox']:checked")).map((input) => input.value)
+  );
+  document.querySelectorAll("[id^='memory_match_disabled_rewards_']").forEach((boardList) => {
+    const saved = Array.isArray(cachedSettings[boardList.id]) ? cachedSettings[boardList.id] : [];
+    boardList.querySelectorAll("input[type='checkbox']").forEach((input) => {
+      input.checked = !saved.includes(input.value) && !globallyDisabled.has(input.value);
+    });
+  });
 }
 
 // Refresh the currently visible tab content after backend-triggered profile swaps
 window.refreshCurrentTabContent = async function () {
   try {
+    // First, so alarm writes stay off from the start of the switch until the new profile's alarms load.
+    if (typeof restoreAlarms === "function") {
+      await restoreAlarms();
+    }
+
+    // SSA Roller settings are profile data outside loadInputs; refresh them even
+    // when another main tab is visible, since switchTab does not reload tab data.
+    if (typeof restoreSsaRollerSettings === "function") {
+      await restoreSsaRollerSettings();
+    }
+    if (typeof restoreMutationRollingSettings === "function") {
+      await restoreMutationRollingSettings();
+    }
+
     const activeSidebarTab = document.querySelector(".sidebar-item.active");
     const activeMainTab = activeSidebarTab
       ? activeSidebarTab.id.split("-")[0]
@@ -259,25 +326,13 @@ window.refreshCurrentTabContent = async function () {
       return true;
     }
 
-    if (activeMainTab === "boost" && typeof switchBoostTab === "function") {
-      const activeBoostTab = document.querySelector(".boost-tab-item.active");
-      if (activeBoostTab) {
-        switchBoostTab(activeBoostTab);
-      } else {
-        const defaultBoostTab = document.getElementById("boost-hotbar");
-        if (defaultBoostTab) switchBoostTab(defaultBoostTab);
-      }
+    if (activeMainTab === "boost" && typeof loadBoost === "function") {
+      await loadBoost();
       return true;
     }
 
-    if (activeMainTab === "kill" && typeof switchKillTab === "function") {
-      const activeKillTab = document.querySelector(".kill-tab-item.active");
-      if (activeKillTab) {
-        switchKillTab(activeKillTab);
-      } else {
-        const defaultKillTab = document.getElementById("kill-settings");
-        if (defaultKillTab) switchKillTab(defaultKillTab);
-      }
+    if (activeMainTab === "kill" && typeof loadKill === "function") {
+      await loadKill();
       return true;
     }
 
@@ -334,6 +389,32 @@ window.refreshCurrentTabContent = async function () {
   }
 };
 if (window.eel) eel.expose(window.refreshCurrentTabContent, "refreshCurrentTabContent");
+//tell the user a setting wasn't saved and put the saved value back in its input,
+//so the GUI never shows a value the macro isn't using
+async function rejectSettingChange(id, reason) {
+  console.error(`Could not save ${id}: ${reason}`);
+  try {
+    const settings = await loadAllSettings();
+    if (id in settings) loadInputs({ [id]: settings[id] });
+  } catch (error) {
+    console.error(`Could not reload ${id}:`, error);
+  }
+  const title = document.getElementById(id)?.closest("form")?.querySelector("label")?.textContent?.trim();
+  alert(`${title || id} was not saved: ${reason}`);
+}
+
+//save one setting value; on failure the user is told and the saved value is shown again
+async function saveSettingValue(type, id, value) {
+  let result;
+  try {
+    result = await eel.applyMacroProfileChange(type, id, value)();
+  } catch (error) {
+    result = { ok: false, error: { reason: String(error?.errorText || error) } };
+  }
+  if (!result.ok) await rejectSettingChange(id, result.error.reason);
+  return result.ok;
+}
+
 //save the setting
 //element
 //type: setting type, eg: profile, general
@@ -378,8 +459,25 @@ async function saveSetting(ele, type) {
     if (inputEl) inputEl.value = n;
   }
 
+  if (
+    (ele.dataset.inputType == "int" || ele.dataset.inputType == "float") &&
+    !Number.isFinite(valueToSave)
+  ) {
+    await rejectSettingChange(id, "enter a number");
+    return false;
+  }
+
+  if ((type == "profile" || type == "general") && !(await saveSettingValue(type, id, valueToSave))) {
+    return false;
+  }
+
+  if (id === "memory_match_disabled_rewards" || id.startsWith("memory_match_disabled_rewards_")) {
+    // Keep the saved-list cache in step, then re-derive the board tiles from it and the global list.
+    cachedSettings[id] = valueToSave;
+    syncMemoryMatchBoardRewardTiles();
+  }
+
   if (type == "profile") {
-    try { await eel.saveProfileSetting(id, valueToSave)(); } catch (e) { /* ignore */ }
     // Refresh priority/drag-list highlights after profile setting changes
     try {
       loadAllSettings().then((settings) => {
@@ -390,8 +488,6 @@ async function saveSetting(ele, type) {
     } catch (e) {
       // ignore
     }
-  } else if (type == "general") {
-    try { await eel.saveGeneralSetting(id, valueToSave)(); } catch (e) { /* ignore */ }
   }
 
   if (ele.dataset && ele.dataset.settingId) {
@@ -404,247 +500,14 @@ async function saveSetting(ele, type) {
       }
     });
   }
-}
-
-function isPriorityLockedTask(taskId) {
-  return !!taskId && (String(taskId).startsWith("quest_") || taskId === "planters");
-}
-
-function normalizePriorityOrderGrouping(orderArray) {
-  if (!Array.isArray(orderArray)) return [];
-  const order = orderArray.slice();
-  const quests = order.filter((id) => String(id).startsWith("quest_"));
-  if (!quests.length) return order;
-  const firstQuestIdx = order.findIndex((id) => String(id).startsWith("quest_"));
-  const insertAt = order
-    .slice(0, firstQuestIdx)
-    .filter((id) => !String(id).startsWith("quest_")).length;
-  const withoutQuests = order.filter((id) => !String(id).startsWith("quest_"));
-  withoutQuests.splice(insertAt, 0, ...quests);
-  return withoutQuests;
-}
-
-function getPriorityLockAnchors(orderArray) {
-  const order = normalizePriorityOrderGrouping(orderArray);
-  let unlockedCount = 0;
-  let questAnchor = null;
-  let planterAnchor = null;
-  let questBeforePlanter = true;
-  let seenQuest = false;
-  let seenPlanter = false;
-
-  for (const id of order) {
-    if (String(id).startsWith("quest_")) {
-      if (questAnchor === null) {
-        questAnchor = unlockedCount;
-        if (seenPlanter) questBeforePlanter = false;
-      }
-      seenQuest = true;
-      continue;
-    }
-    if (id === "planters") {
-      if (planterAnchor === null) {
-        planterAnchor = unlockedCount;
-        if (!seenQuest) questBeforePlanter = false;
-      }
-      seenPlanter = true;
-      continue;
-    }
-    unlockedCount += 1;
-  }
-
-  return { order, questAnchor, planterAnchor, questBeforePlanter };
-}
-
-function createPriorityLockHeader(group, title, detail) {
-  const header = document.createElement("div");
-  header.className = "priority-lock-header";
-  header.dataset.lockGroup = group;
-  header.innerHTML = `
-    <span class="priority-lock-badge">LOCKED</span>
-    <div class="priority-lock-copy">
-      <strong>${title}</strong>
-      <span>${detail}</span>
-    </div>
-  `;
-  return header;
-}
-
-function storePriorityLockAnchors(container, orderArray) {
-  if (!container) return getPriorityLockAnchors(orderArray);
-  const anchors = getPriorityLockAnchors(orderArray);
-  const questIds = anchors.order.filter((id) => String(id).startsWith("quest_"));
-  container.dataset.questAnchor =
-    anchors.questAnchor === null || anchors.questAnchor === undefined
-      ? ""
-      : String(anchors.questAnchor);
-  container.dataset.planterAnchor =
-    anchors.planterAnchor === null || anchors.planterAnchor === undefined
-      ? ""
-      : String(anchors.planterAnchor);
-  container.dataset.questBeforePlanter = anchors.questBeforePlanter ? "true" : "false";
-  container.dataset.lockedQuestIds = JSON.stringify(questIds);
-  container.dataset.hasPlanters = anchors.order.includes("planters") ? "true" : "false";
-  return anchors;
-}
-
-function getPriorityLockAnchorValues(container) {
-  const questAnchor =
-    container.dataset.questAnchor === "" || container.dataset.questAnchor == null
-      ? null
-      : Number(container.dataset.questAnchor);
-  const planterAnchor =
-    container.dataset.planterAnchor === "" || container.dataset.planterAnchor == null
-      ? null
-      : Number(container.dataset.planterAnchor);
-  const questBeforePlanter = container.dataset.questBeforePlanter !== "false";
-  let questIds = [];
-  try {
-    questIds = JSON.parse(container.dataset.lockedQuestIds || "[]");
-  } catch (e) {
-    questIds = [];
-  }
-  if (!Array.isArray(questIds)) questIds = [];
-  const hasPlanters = container.dataset.hasPlanters === "true";
-  return { questAnchor, planterAnchor, questBeforePlanter, questIds, hasPlanters };
-}
-
-function mergePriorityOrderWithLocks(unlockedIds, lockState) {
-  const {
-    questAnchor,
-    planterAnchor,
-    questBeforePlanter,
-    questIds,
-    hasPlanters,
-  } = lockState;
-  const order = [];
-  let unlockedIndex = 0;
-  let questsInserted = !questIds.length;
-  let planterInserted = !hasPlanters;
-
-  const insertQuests = () => {
-    order.push(...questIds);
-    questsInserted = true;
-  };
-  const insertPlanter = () => {
-    order.push("planters");
-    planterInserted = true;
-  };
-  const maybeInsertLocked = () => {
-    const atQuest =
-      !questsInserted && questAnchor !== null && unlockedIndex === questAnchor;
-    const atPlanter =
-      !planterInserted &&
-      planterAnchor !== null &&
-      unlockedIndex === planterAnchor;
-    if (atQuest && atPlanter) {
-      if (questBeforePlanter) {
-        insertQuests();
-        insertPlanter();
-      } else {
-        insertPlanter();
-        insertQuests();
-      }
-    } else if (atQuest) {
-      insertQuests();
-    } else if (atPlanter) {
-      insertPlanter();
-    }
-  };
-
-  while (unlockedIndex < unlockedIds.length) {
-    maybeInsertLocked();
-    order.push(unlockedIds[unlockedIndex]);
-    unlockedIndex += 1;
-  }
-  maybeInsertLocked();
-  if (!questsInserted) insertQuests();
-  if (!planterInserted) insertPlanter();
-  return order;
-}
-
-function reapplyPriorityLockedPositions(container) {
-  if (!container || container.id !== "task_priority_order-container") return;
-
-  const {
-    questAnchor,
-    planterAnchor,
-    questBeforePlanter,
-    questIds,
-    hasPlanters,
-  } = getPriorityLockAnchorValues(container);
-
-  const unlocked = [
-    ...container.querySelectorAll(".drag-item:not(.priority-locked)"),
-  ];
-  const questHeader = container.querySelector(
-    '.priority-lock-header[data-lock-group="quest"]'
-  );
-  const planterHeader = container.querySelector(
-    '.priority-lock-header[data-lock-group="planter"]'
-  );
-
-  const fragment = document.createDocumentFragment();
-  let questsInserted = !questIds.length || !questHeader;
-  let planterInserted = !hasPlanters || !planterHeader;
-  let unlockedIndex = 0;
-
-  const insertQuests = () => {
-    if (questHeader) fragment.appendChild(questHeader);
-    questsInserted = true;
-  };
-  const insertPlanter = () => {
-    if (planterHeader) fragment.appendChild(planterHeader);
-    planterInserted = true;
-  };
-  const maybeInsertLocked = () => {
-    const atQuest =
-      !questsInserted && questAnchor !== null && unlockedIndex === questAnchor;
-    const atPlanter =
-      !planterInserted &&
-      planterAnchor !== null &&
-      unlockedIndex === planterAnchor;
-    if (atQuest && atPlanter) {
-      if (questBeforePlanter) {
-        insertQuests();
-        insertPlanter();
-      } else {
-        insertPlanter();
-        insertQuests();
-      }
-    } else if (atQuest) {
-      insertQuests();
-    } else if (atPlanter) {
-      insertPlanter();
-    }
-  };
-
-  while (unlockedIndex < unlocked.length) {
-    maybeInsertLocked();
-    fragment.appendChild(unlocked[unlockedIndex]);
-    unlockedIndex += 1;
-  }
-  maybeInsertLocked();
-  if (!questsInserted) insertQuests();
-  if (!planterInserted) insertPlanter();
-
-  container.appendChild(fragment);
+  return true;
 }
 
 function buildPriorityOrderFromContainer(container) {
   if (!container) return [];
-  if (typeof reapplyPriorityLockedPositions === "function") {
-    reapplyPriorityLockedPositions(container);
-  }
-  const unlockedIds = [
-    ...container.querySelectorAll(".drag-item:not(.priority-locked)"),
-  ]
+  return [...container.querySelectorAll(".drag-item[data-id]")]
     .map((item) => item.dataset.id)
     .filter(Boolean);
-  return mergePriorityOrderWithLocks(
-    unlockedIds,
-    getPriorityLockAnchorValues(container)
-  );
 }
 
 // Update enabled/disabled state for all drag items based on settings
@@ -695,11 +558,7 @@ function loadDragListOrder(dragListElement, orderArray, settings) {
   // Clear existing items
   container.innerHTML = "";
 
-  const isPriorityList = dragListElement.id === "task_priority_order";
-  const lockAnchors = isPriorityList
-    ? storePriorityLockAnchors(container, orderArray)
-    : { order: orderArray.slice() };
-  const renderOrder = lockAnchors.order;
+  const renderOrder = orderArray.slice();
 
   // Helper function to check if a task is enabled
   function isTaskEnabled(taskId, settings) {
@@ -745,6 +604,10 @@ function loadDragListOrder(dragListElement, orderArray, settings) {
       return settings[questName + "_quest"] || false;
     }
 
+    if (taskId.startsWith("badge_")) {
+      return settings[`${taskId.replace("badge_", "")}_badge`] || false;
+    }
+
     // Special tasks
     if (taskId === "mondo_buff") {
       return settings.mondo_buff || false;
@@ -753,7 +616,7 @@ function loadDragListOrder(dragListElement, orderArray, settings) {
       return settings.stinger_hunt || false;
     }
     if (taskId === "auto_field_boost") {
-      return settings.auto_field_boost || false;
+      return settings.Auto_Field_Boost || settings.auto_field_boost || false;
     }
     if (taskId === "ant_challenge") {
       return settings.ant_challenge || false;
@@ -771,152 +634,167 @@ function loadDragListOrder(dragListElement, orderArray, settings) {
 
   // Helper function to get category
   function getCategory(taskId) {
+    // Chip colour follows the chip word: config.html mirrors this mapping.
+    if (taskId === "planters") return "planters";
+    if (taskId === "mondo_buff") return "kill";
+    if (taskId === "ant_challenge") return "collect";
+    if (
+      taskId === "collect_blue_booster" ||
+      taskId === "collect_red_booster" ||
+      taskId === "collect_mountain_booster" ||
+      taskId === "collect_sticker_stack" ||
+      taskId === "auto_field_boost"
+    ) {
+      return "boost";
+    }
     if (taskId.startsWith("gather_")) return "gather";
     if (taskId.startsWith("collect_")) return "collect";
     if (taskId.startsWith("kill_")) return "kill";
     if (taskId.startsWith("quest_")) return "quest";
+    if (taskId.startsWith("badge_")) return "badge";
     return "special";
   }
 
   // Helper function to get category badge
-  function getCategoryBadge(category) {
+  function getCategoryBadge(category, taskId) {
     const badges = {
       gather: "GATHER",
       collect: "COLLECT",
       kill: "KILL",
       quest: "QUEST",
+      badge: "BADGE",
       special: "SPECIAL",
+      planters: "PLANTERS",
     };
+    // For these tasks the chip text follows the settings tab they live under.
+    // getCategory() returns a matching category so the colour follows too.
+    const tabBadges = {
+      collect_blue_booster: "BOOST",
+      collect_red_booster: "BOOST",
+      collect_mountain_booster: "BOOST",
+      collect_sticker_stack: "BOOST",
+      auto_field_boost: "BOOST",
+      mondo_buff: "KILL",
+      ant_challenge: "COLLECT",
+    };
+    if (tabBadges[taskId]) return tabBadges[taskId];
     return badges[category] || "";
   }
 
-  // Expose a small helper globally so other code can update enabled/disabled states
-  window._isTaskEnabledForSettings = function (taskId, settingsObj) {
-    if (!taskId) return false;
-    // replicate isTaskEnabled logic from above
-    if (taskId.startsWith("gather_")) {
-      const fieldName = taskId.replace("gather_", "").replace("_", " ");
-      if (settingsObj.fields_enabled && settingsObj.fields) {
-        for (let i = 0; i < settingsObj.fields_enabled.length; i++) {
-          if (settingsObj.fields_enabled[i] && settingsObj.fields[i] === fieldName) {
-            return true;
-          }
-        }
-      }
-      return false;
-    }
-
-    if (taskId.startsWith("collect_")) {
-      const collectName = taskId.replace("collect_", "");
-      if (collectName === "sprouts") return settingsObj.sprouts_enable || false;
-      if (collectName === "sticker_sprout") return settingsObj.sticker_sprout_watch || false;
-      if (collectName === "sticker_printer") return settingsObj.sticker_printer || false;
-      if (collectName === "sticker_stack") return settingsObj.sticker_stack || false;
-      return settingsObj[collectName] || false;
-    }
-
-    if (taskId.startsWith("kill_")) {
-      const killName = taskId.replace("kill_", "");
-      return settingsObj[killName] || false;
-    }
-
-    if (taskId.startsWith("quest_")) {
-      const questName = taskId.replace("quest_", "").replace("_", "_");
-      return settingsObj[questName + "_quest"] || false;
-    }
-
-    if (taskId === "mondo_buff") return settingsObj.mondo_buff || false;
-    if (taskId === "stinger_hunt") return settingsObj.stinger_hunt || false;
-    if (taskId === "auto_field_boost") return settingsObj.auto_field_boost || false;
-    if (taskId === "ant_challenge") return settingsObj.ant_challenge || false;
-    if (taskId === "blender") return settingsObj.blender_enable || settingsObj.blender || false;
-    if (taskId === "planters") {
-      const mode = Number(settingsObj.planters_mode);
-      return settingsObj.planters || (Number.isFinite(mode) && mode > 0);
-    }
-
-    return false;
-  };
+  // Exposed so other code can update enabled/disabled states
+  window._isTaskEnabledForSettings = (taskId, settingsObj) =>
+    Boolean(taskId) && isTaskEnabled(taskId, settingsObj);
 
   // Create items in the specified order
-  let questHeaderInserted = false;
-  let planterHeaderInserted = false;
+  let plantersRendered = false;
 
   renderOrder.forEach((taskId) => {
+    // A saved order can list planters more than once; render the row only once.
+    if (taskId === "planters") {
+      if (plantersRendered) return;
+      plantersRendered = true;
+    }
+
     let taskName = taskId; // Default to taskId if not found in map
 
     // Convert task ID to display name
     const displayNames = {
-      gather_pine_tree: "Gather: Pine Tree",
-      gather_sunflower: "Gather: Sunflower",
-      gather_dandelion: "Gather: Dandelion",
-      gather_mushroom: "Gather: Mushroom",
-      gather_blue_flower: "Gather: Blue Flower",
-      gather_clover: "Gather: Clover",
-      gather_strawberry: "Gather: Strawberry",
-      gather_spider: "Gather: Spider",
-      gather_bamboo: "Gather: Bamboo",
-      gather_cactus: "Gather: Cactus",
-      gather_rose: "Gather: Rose",
-      gather_pineapple: "Gather: Pineapple",
-      gather_pumpkin: "Gather: Pumpkin",
-      gather_coconut: "Gather: Coconut",
-      gather_hive_hub: "Gather: Hive Hub",
-      gather_pepper: "Gather: Pepper",
-      gather_mountain_top: "Gather: Mountain Top",
-      gather_stump: "Gather: Stump",
-      collect_wealth_clock: "Collect: Wealth Clock",
-      collect_blueberry_dispenser: "Collect: Blueberry Dispenser",
-      collect_strawberry_dispenser: "Collect: Strawberry Dispenser",
-      collect_coconut_dispenser: "Collect: Coconut Dispenser",
-      collect_royal_jelly_dispenser: "Collect: Royal Jelly Dispenser",
-      collect_treat_dispenser: "Collect: Treat Dispenser",
-      collect_ant_pass_dispenser: "Collect: Ant Pass Dispenser",
-      collect_glue_dispenser: "Collect: Glue Dispenser",
-      collect_stockings: "Collect: Stockings",
-      collect_wreath: "Collect: Wreath",
-      collect_feast: "Collect: Feast",
-      collect_samovar: "Collect: Samovar",
-      collect_snow_machine: "Collect: Snow Machine",
-      collect_lid_art: "Collect: Lid Art",
-      collect_candles: "Collect: Candles",
-      collect_memory_match: "Collect: Memory Match",
-      collect_mega_memory_match: "Collect: Mega Memory Match",
-      collect_extreme_memory_match: "Collect: Extreme Memory Match",
-      collect_winter_memory_match: "Collect: Winter Memory Match",
-      collect_honeystorm: "Collect: Honeystorm",
-      collect_wind_shrine: "Collect: Wind Shrine",
-      collect_honey_dispenser: "Collect: Honey Dispenser",
-      collect_robo_pass_dispenser: "Collect: Robo Pass Dispenser",
-      collect_gummy_beacon: "Collect: Gummy Beacon",
-      collect_gingerbread: "Collect: Gingerbread House",
-      collect_blue_booster: "Collect: Blue Booster",
-      collect_red_booster: "Collect: Red Booster",
-      collect_mountain_booster: "Collect: Mountain Booster",
-      collect_sticker_stack: "Collect: Sticker Stack",
-      collect_sticker_printer: "Collect: Sticker Printer",
-      collect_sprouts: "Collect: Sprouts",
-      collect_sticker_sprout: "Collect: Sticker Sprout",
-      kill_stump_snail: "Kill: Stump Snail",
-      kill_ladybug: "Kill: Ladybug",
-      kill_rhinobeetle: "Kill: Rhinobeetle",
-      kill_scorpion: "Kill: Scorpion",
-      kill_mantis: "Kill: Mantis",
-      kill_spider: "Kill: Spider",
-      kill_werewolf: "Kill: Werewolf",
-      kill_coconut_crab: "Kill: Coconut Crab",
-      kill_king_beetle: "Kill: King Beetle",
-      kill_tunnel_bear: "Kill: Tunnel Bear",
-      mondo_buff: "Collect: Mondo Buff",
+      gather_pine_tree: "Pine Tree",
+      gather_sunflower: "Sunflower",
+      gather_dandelion: "Dandelion",
+      gather_mushroom: "Mushroom",
+      gather_blue_flower: "Blue Flower",
+      gather_clover: "Clover",
+      gather_strawberry: "Strawberry",
+      gather_spider: "Spider",
+      gather_bamboo: "Bamboo",
+      gather_cactus: "Cactus",
+      gather_rose: "Rose",
+      gather_pineapple: "Pineapple",
+      gather_pumpkin: "Pumpkin",
+      gather_coconut: "Coconut",
+      gather_hive_hub: "Hive Hub",
+      gather_pepper: "Pepper",
+      gather_mountain_top: "Mountain Top",
+      gather_stump: "Stump",
+      collect_wealth_clock: "Wealth Clock",
+      collect_blueberry_dispenser: "Blueberry Dispenser",
+      collect_strawberry_dispenser: "Strawberry Dispenser",
+      collect_coconut_dispenser: "Coconut Dispenser",
+      collect_royal_jelly_dispenser: "Royal Jelly Dispenser",
+      collect_treat_dispenser: "Treat Dispenser",
+      collect_ant_pass_dispenser: "Ant Pass Dispenser",
+      collect_buy_ant_pass: "Buy Ant Pass",
+      collect_glue_dispenser: "Glue Dispenser",
+      collect_stockings: "Stockings",
+      collect_wreath: "Wreath",
+      collect_feast: "Feast",
+      collect_samovar: "Samovar",
+      collect_snow_machine: "Snow Machine",
+      collect_lid_art: "Lid Art",
+      collect_candles: "Candles",
+      collect_memory_match: "Memory Match",
+      collect_mega_memory_match: "Mega Memory Match",
+      collect_extreme_memory_match: "Extreme Memory Match",
+      collect_winter_memory_match: "Winter Memory Match",
+      collect_honeystorm: "Honeystorm",
+      collect_wind_shrine: "Wind Shrine",
+      collect_honey_dispenser: "Honey Dispenser",
+      collect_robo_pass_dispenser: "Robo Pass Dispenser",
+      collect_gummy_beacon: "Gummy Beacon",
+      collect_gingerbread: "Gingerbread House",
+      collect_blue_booster: "Blue Booster",
+      collect_red_booster: "Red Booster",
+      collect_mountain_booster: "Mountain Booster",
+      collect_sticker_stack: "Sticker Stack",
+      collect_sticker_printer: "Sticker Printer",
+      collect_sprouts: "Sprouts",
+      collect_sticker_sprout: "Sticker Sprout",
+      kill_stump_snail: "Stump Snail",
+      kill_ladybug: "Ladybug",
+      kill_rhinobeetle: "Rhino Beetle",
+      kill_scorpion: "Scorpion",
+      kill_mantis: "Mantis",
+      kill_spider: "Spider",
+      kill_werewolf: "Werewolf",
+      kill_coconut_crab: "Coconut Crab",
+      kill_king_beetle: "King Beetle",
+      kill_tunnel_bear: "Tunnel Bear",
+      mondo_buff: "Mondo",
       stinger_hunt: "Stinger Hunt",
       auto_field_boost: "Auto Field Boost",
       ant_challenge: "Ant Challenge",
-      quest_polar_bear: "Quest: Polar Bear",
-      quest_brown_bear: "Quest: Brown Bear",
-      quest_black_bear: "Quest: Black Bear",
-      quest_honey_bee: "Quest: Honey Bee",
-      quest_bucko_bee: "Quest: Bucko Bee",
-      quest_riley_bee: "Quest: Riley Bee",
+      quest_polar_bear: "Polar Bear",
+      quest_brown_bear: "Brown Bear",
+      quest_black_bear: "Black Bear",
+      quest_honey_bee: "Honey Bee",
+      quest_bucko_bee: "Bucko Bee",
+      quest_riley_bee: "Riley Bee",
+      badge_sunflower: "Sunflower",
+      badge_dandelion: "Dandelion",
+      badge_mushroom: "Mushroom",
+      badge_blue_flower: "Blue Flower",
+      badge_clover: "Clover",
+      badge_spider: "Spider",
+      badge_strawberry: "Strawberry",
+      badge_bamboo: "Bamboo",
+      badge_pineapple: "Pineapple",
+      badge_pumpkin: "Pumpkin",
+      badge_cactus: "Cactus",
+      badge_rose: "Rose",
+      badge_pine_tree: "Pine Tree",
+      badge_stump: "Stump",
+      badge_coconut: "Coconut",
+      badge_pepper: "Pepper",
+      badge_hive_hub: "Hive Hub",
+      badge_mountain_top: "Mountain Top",
+      badge_goo: "Goo",
+      badge_honey: "Honey",
+      quest_panda_bear: "Panda Bear",
+      quest_science_bear: "Science Bear",
+      quest_mother_bear: "Mother Bear",
+      quest_onett: "Onett",
+      quest_spirit_bear: "Spirit Bear",
       blender: "Blender",
       planters: "Planters",
     };
@@ -926,35 +804,8 @@ function loadDragListOrder(dragListElement, orderArray, settings) {
     }
 
     const category = getCategory(taskId);
-    const badge = getCategoryBadge(category);
+    const badge = getCategoryBadge(category, taskId);
     const enabled = isTaskEnabled(taskId, settings);
-    const locked = isPriorityList && isPriorityLockedTask(taskId);
-
-    if (isPriorityList && taskId.startsWith("quest_") && !questHeaderInserted) {
-      container.appendChild(
-        createPriorityLockHeader(
-          "quest",
-          "Quests",
-          "Handled automatically — order doesn't matter."
-        )
-      );
-      questHeaderInserted = true;
-    }
-    if (isPriorityList && taskId === "planters" && !planterHeaderInserted) {
-      container.appendChild(
-        createPriorityLockHeader(
-          "planter",
-          "Planters",
-          "Handled automatically — order doesn't matter."
-        )
-      );
-      planterHeaderInserted = true;
-    }
-
-    // Quests/planters are represented only by the locked summary blocks above.
-    if (isPriorityList && locked) {
-      return;
-    }
 
     const itemElement = document.createElement("div");
     itemElement.className = `drag-item${enabled ? "" : " disabled"}`;
@@ -964,7 +815,7 @@ function loadDragListOrder(dragListElement, orderArray, settings) {
     itemElement.innerHTML = `
       <span class="drag-handle" title="Drag to reorder">⋮⋮</span>
       <span class="category-badge">${badge}</span>
-      <span class="drag-text">${taskName}</span>
+      <span class="drag-text">${escapeHtml(taskName)}</span>
       <div class="drag-actions">
         <button class="drag-action-btn move-to-top" title="Move to top">↑ Top</button>
         <button class="drag-action-btn move-to-bottom" title="Move to bottom">↓ Bottom</button>
@@ -1003,8 +854,9 @@ function loadInputs(obj, save = "") {
           selected = v.split(",").map((value) => value.trim()).filter(Boolean);
         }
       }
+      const inverted = ele.dataset.inverted === "true";
       Array.from(ele.querySelectorAll("input[type='checkbox']")).forEach((input) => {
-        input.checked = selected.includes(input.value);
+        input.checked = selected.includes(input.value) !== inverted;
       });
     } else {
       ele.value = v;
@@ -1015,6 +867,10 @@ function loadInputs(obj, save = "") {
     // Specific logic for theme switching
     if (k === "gui_theme") {
       applyTheme(v);
+    } else if (k === "font_scale") {
+      applyFontScale(v);
+    } else if (k === "gui_font") {
+      applyFont(v);
     }
     const ele = document.getElementById(k);
     if (ele) setInputElementValue(ele, v);
@@ -1028,9 +884,24 @@ function loadInputs(obj, save = "") {
       continue;
     }
   }
+  // loadInputs can receive a full new profile (gui.py updateGUI) while cachedSettings still
+  // holds the old one. Refresh only the Memory Match lists present in obj so the sync and the
+  // save filter see the profile being loaded; partial obj objects never wipe absent lists.
+  if (obj && typeof obj === "object") {
+    for (const [key, value] of Object.entries(obj)) {
+      if (
+        value !== undefined &&
+        (key === "memory_match_disabled_rewards" || key.startsWith("memory_match_disabled_rewards_"))
+      ) {
+        cachedSettings[key] = value;
+      }
+    }
+  }
+  syncMemoryMatchBoardRewardTiles();
   if (save == "profile") {
     eel.saveDictProfileSettings(obj);
   }
+  loadCustomColors(obj);
   // Update visibility of any dependent fields after loading inputs
   try { updateDependentFields(); } catch (e) { /* ignore */ }
 
@@ -1043,38 +914,13 @@ function loadInputs(obj, save = "") {
   }
 }
 
-function applyTheme(theme) {
-  if (theme) localStorage.setItem("gui_theme", theme);
-  // remove any known theme classes first
-  document.documentElement.classList.remove("theme-purple", "theme-cream", "theme-red", "theme-blue", "theme-commander", "theme-basic-black", "theme-gummy", "theme-tadpole", "theme-gifted-tadpole");
-  if (!theme) return;
-  const t = theme.toLowerCase();
-  if (t === "purple") {
-    document.documentElement.classList.add("theme-purple");
-  } else if (t === "cream") {
-    // accept a few possible names for the new pale-yellow theme
-    document.documentElement.classList.add("theme-cream");
-  } else if (t === "red") {
-    document.documentElement.classList.add("theme-red");
-  } else if (t === "blue") {
-    document.documentElement.classList.add("theme-blue");
-  } else if (t === "commander" || t === "comander") {
-    document.documentElement.classList.add("theme-commander");
-  } else if (t === "basic black") {
-    document.documentElement.classList.add("theme-basic-black");
-  } else if (t === "gummy") {
-    document.documentElement.classList.add("theme-gummy");
-  } else if (t === "tadpole") {
-    document.documentElement.classList.add("theme-tadpole");
-  } else if (t === "gifted tad" || t === "gifted tadpole") {
-    document.documentElement.classList.add("theme-gifted-tadpole");
-  }
-}
-
 // Show/hide inputs that depend on the 'return' dropdown value
 function updateDependentFields() {
   updateReturnDependentFields();
   updateScheduledRejoinDependentFields();
+  updateHiveSlotFields();
+  updateQuestProgressFields();
+  updateBoostHotbarIcons();
 }
 
 function updateReturnDependentFields() {
@@ -1090,6 +936,18 @@ function updateReturnDependentFields() {
   } else {
     form.style.display = "none";
   }
+}
+
+// With Always Rejoin off the macro never claims a hive at startup, so the user sets their hive slot instead of a preferred one
+function updateHiveSlotFields() {
+  const alwaysRejoin = document.getElementById("always_rejoin");
+  if (!alwaysRejoin) return;
+  const show = (id, visible) => {
+    const form = document.getElementById(id)?.closest("form");
+    if (form) form.style.display = visible ? "flex" : "none";
+  };
+  show("preferred_hive_slot", alwaysRejoin.checked);
+  show("hive_number", !alwaysRejoin.checked);
 }
 
 function updateScheduledRejoinDependentFields() {
@@ -1118,6 +976,13 @@ function textboxRestriction(ele, evt) {
   if (ele.dataset.inputLimit != 0 && ele.value.length >= ele.dataset.inputLimit)
     return false;
   if (ele.dataset.inputType == "float") {
+    //a minus sign is only allowed first, and only on inputs that opt in
+    if (charCode == 45) {
+      //a minus inside the selection is being replaced, so only look at the rest
+      return ele.dataset.allowNegative == "1" && ele.selectionStart === 0 && !ele.value.slice(ele.selectionEnd).includes("-");
+    }
+    //nothing goes in front of the minus sign, or "-2" could become "1-2"
+    if (ele.value.startsWith("-") && ele.selectionStart === 0 && ele.selectionEnd === 0) return false;
     if (charCode == 46) {
       //Check if the text already contains the . character
       if (ele.value.indexOf(".") === -1) {
@@ -1134,6 +999,59 @@ function textboxRestriction(ele, evt) {
   }
 }
 
+// Custom theme colours: each is a hex textbox with a picker beside it. The boxes show the colours of the
+// theme in use, or the last custom colours when Custom is on. Editing one on another theme switches to Custom.
+function showThemeColors() {
+  const custom = document.documentElement.dataset.theme === "custom";
+  const colors = custom ? readCustomColors() : currentThemeColors();
+  for (const id of Object.keys(CUSTOM_THEME_COLORS)) {
+    const box = document.getElementById(id);
+    if (!box) return; // the config tab isn't built yet
+    const picker = document.querySelector(`[data-color-for="${id}"]`);
+    box.value = picker.value = colors[id];
+    box.setAttribute("aria-invalid", "false");
+    box.title = "";
+  }
+}
+
+// Settings that were just loaded become the remembered custom colours.
+function loadCustomColors(settings) {
+  const colors = readCustomColors();
+  for (const id of Object.keys(CUSTOM_THEME_COLORS)) {
+    if (HEX_COLOR.test(settings[id])) colors[id] = normalizeHex(settings[id]);
+  }
+  setCustomColors(colors);
+  showThemeColors();
+}
+
+// Save a typed colour once it is six hex digits. Until then the last saved colour stays in use.
+// On another theme, that theme's colours with this edit become the Custom theme.
+async function saveCustomColor(box) {
+  const valid = HEX_COLOR.test(box.value.trim());
+  box.setAttribute("aria-invalid", String(!valid));
+  box.title = valid ? "" : "Enter six hex digits, like #00FF00";
+  if (!valid) return;
+  box.value = normalizeHex(box.value);
+  const custom = document.documentElement.dataset.theme === "custom";
+  setCustomColors({ ...(custom ? readCustomColors() : currentThemeColors()), [box.id]: box.value });
+  if (custom) {
+    document.querySelector(`[data-color-for="${box.id}"]`).value = box.value;
+    return saveSetting(box, "general");
+  }
+  const dropdown = document.getElementById("gui_theme");
+  setDropdownValue(dropdown, "Custom");
+  applyTheme(getDropdownValue(dropdown));
+  showThemeColors();
+  await saveSetting(dropdown, "general");
+  for (const id of Object.keys(CUSTOM_THEME_COLORS)) await saveSetting(document.getElementById(id), "general");
+}
+
+function pickCustomColor(picker) {
+  const box = document.getElementById(picker.dataset.colorFor);
+  box.value = picker.value;
+  saveCustomColor(box);
+}
+
 //disable browser actions
 /*
 window.oncontextmenu = function(event) {
@@ -1144,6 +1062,38 @@ window.oncontextmenu = function(event) {
 };
 */
 const keybindModifierOrder = ["Ctrl", "Alt", "Shift", "Cmd"];
+const keybindIds = [
+  "start_keybind",
+  "pause_keybind",
+  "stop_keybind",
+  "hotbar_buff_start_keybind",
+  "autoclicker_keybind",
+  "auto_gifted_basic_bee_start_keybind",
+  "mutation_rolling_start_keybind",
+];
+const keybindLabels = {
+  start_keybind: "Start Macro",
+  pause_keybind: "Pause/Resume Macro",
+  stop_keybind: "Stop Macro",
+  hotbar_buff_start_keybind: "Start Hotbar Buff",
+  autoclicker_keybind: "Start Auto Clicker",
+  auto_gifted_basic_bee_start_keybind: "Start Auto Gifted Basic Bee",
+  mutation_rolling_start_keybind: "Start Mutation Rolling",
+};
+// These keys are generated by the macro while it runs. They cannot safely be
+// used as a hotkey's non-modifier key, even when combined with modifiers.
+const macroReservedKeybindKeys = new Set([
+  "A", "D", "E", "F", "I", "O", "R", "S", "W",
+  "Space", "Enter", "Escape", "PageUp", "PageDown", "F7",
+  ",", ".", "\\", ...Array.from({ length: 10 }, (_, index) => String(index)),
+]);
+const browserReservedKeybindKeys = new Set(["F5", "F11", "F12"]);
+const browserOrAppReservedKeybinds = new Set([
+  "Ctrl+L", "Ctrl+N", "Ctrl+O", "Ctrl+P", "Ctrl+R", "Ctrl+S", "Ctrl+T", "Ctrl+W",
+  "Ctrl+Shift+C", "Ctrl+Shift+I", "Ctrl+Shift+J", "Ctrl+Shift+N", "Ctrl+Shift+P", "Ctrl+Shift+T",
+  "Cmd+H", "Cmd+L", "Cmd+M", "Cmd+N", "Cmd+O", "Cmd+P", "Cmd+Q", "Cmd+R", "Cmd+S", "Cmd+Space", "Cmd+T", "Cmd+W",
+  "Alt+F4", "Alt+Tab", "Cmd+Tab",
+]);
 
 function normalizeKeybindKey(key) {
   if (!key) return "";
@@ -1220,6 +1170,58 @@ function keybindFromEvent(event) {
   return sortKeybindKeys(keys).join("+");
 }
 
+function getKeybindConflict(keybind, currentId) {
+  const alarmKeybindIds = Array.from(document.querySelectorAll("[data-trigger-function^='saveAlarmKeybind']")).map((element) => element.id);
+  return [...keybindIds, ...alarmKeybindIds].find((id) => id !== currentId &&
+    normalizeKeybindString(document.getElementById(id)?.dataset.keybind) === keybind);
+}
+
+function keybindValidationError(keybind, currentId) {
+  const keys = keybind.split("+").filter(Boolean);
+  const nonModifierKeys = keys.filter((key) => !keybindModifierOrder.includes(key));
+  if (!nonModifierKeys.length) return "Include a non-modifier key in the keybind.";
+
+  const conflictId = getKeybindConflict(keybind, currentId);
+  if (conflictId) return `That keybind is already assigned to ${keybindLabels[conflictId] || "an alarm"}.`;
+
+  if (nonModifierKeys.some((key) => macroReservedKeybindKeys.has(key))) {
+    return "That key is used by the macro while it runs. Choose a different keybind.";
+  }
+  if (nonModifierKeys.some((key) => browserReservedKeybindKeys.has(key)) ||
+      browserOrAppReservedKeybinds.has(keybind)) {
+    return "That shortcut is reserved by the browser or operating system. Choose a different keybind.";
+  }
+  return "";
+}
+
+async function saveKeybind(element, keybind) {
+  element.dataset.keybind = keybind;
+  element.querySelector(".keybind-display").textContent = keybind
+    ? keybindDisplayText(keybind)
+    : "Click to record";
+  const triggerFunction = element.getAttribute("data-trigger-function");
+  if (triggerFunction) {
+    try {
+      const functionCall = triggerFunction.replace("this", "element");
+      await eval(functionCall);
+    } catch (error) {
+      console.error("Failed to save keybind:", error);
+    }
+  }
+  await updateKeybindDisplay();
+}
+
+async function clearKeybind(elementId, event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  const element = document.getElementById(elementId);
+  if (!element) return;
+  if (keybindRecording) stopKeybindRecording();
+  await saveKeybind(element, "");
+}
+
 // Function to check if current key combination matches a configured keybind
 function isConfiguredKeybind(event) {
   // Get current keybinds from settings
@@ -1235,8 +1237,17 @@ function isConfiguredKeybind(event) {
   const hotbarBuffStartKeybind = normalizeKeybindString(
     document.getElementById("hotbar_buff_start_keybind")?.dataset.keybind
   );
+  const autoClickerKeybind = normalizeKeybindString(
+    document.getElementById("autoclicker_keybind")?.dataset.keybind
+  );
+  const autoGiftedBasicBeeStartKeybind = normalizeKeybindString(
+    document.getElementById("auto_gifted_basic_bee_start_keybind")?.dataset.keybind
+  );
+  const mutationRollingStartKeybind = normalizeKeybindString(
+    document.getElementById("mutation_rolling_start_keybind")?.dataset.keybind
+  );
 
-  if (!startKeybind && !pauseKeybind && !stopKeybind && !hotbarBuffStartKeybind) return false;
+  if (!startKeybind && !pauseKeybind && !stopKeybind && !hotbarBuffStartKeybind && !autoClickerKeybind && !autoGiftedBasicBeeStartKeybind && !mutationRollingStartKeybind) return false;
 
   const currentComboString = keybindFromEvent(event);
 
@@ -1245,7 +1256,10 @@ function isConfiguredKeybind(event) {
     currentComboString === startKeybind ||
     currentComboString === pauseKeybind ||
     currentComboString === stopKeybind ||
-    currentComboString === hotbarBuffStartKeybind
+    currentComboString === hotbarBuffStartKeybind ||
+    currentComboString === autoClickerKeybind ||
+    currentComboString === autoGiftedBasicBeeStartKeybind ||
+    currentComboString === mutationRollingStartKeybind
   );
 }
 
@@ -1276,6 +1290,16 @@ window.addEventListener("keydown", (event) => {
     event.stopPropagation();
     return false;
   }
+});
+
+// Ignore Enter in settings textboxes so it can't submit/reload a surrounding form.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || event.isComposing) return;
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement) || target.type !== "text") return;
+  if (!target.classList.contains("textbox")) return;
+  event.preventDefault();
+  target.blur();
 });
 
 /*
@@ -1379,6 +1403,7 @@ function updateDropDownDisplay(optionEle) {
   selectEle.dataset.value = optionEle.dataset.value;
   //set the display to match the option
   selectEle.innerHTML = optionEle.innerHTML;
+  selectEle.title = "";
   // Ensure dependent fields reflect this change
   try { updateDependentFields(); } catch (e) { /* ignore */ }
 }
@@ -1445,6 +1470,11 @@ function dropdownClicked(event) {
     updateDropDownDisplay(dropdownOption);
     if (parentEle.id === "gui_theme") {
       applyTheme(getDropdownValue(parentEle));
+      showThemeColors();
+    } else if (parentEle.id === "font_scale") {
+      applyFontScale(getDropdownValue(parentEle));
+    } else if (parentEle.id === "gui_font") {
+      applyFont(getDropdownValue(parentEle));
     }
     let funcParams = parentEle.dataset.onchange.replace("this", "parentEle");
     eval(funcParams);
@@ -1469,14 +1499,29 @@ function setDropdownValue(ele, value) {
     updateMultiDropdownDisplay(ele, value);
     return;
   }
-  const optionsEle = ele.children[1].children[0];
-  for (let i = 0; i < optionsEle.children.length; i++) {
-    const x = optionsEle.children[i];
-    if (x.dataset.value == value) {
-      updateDropDownDisplay(x);
-      break;
-    }
+  const options = Array.from(ele.children[1].children[0].children);
+  // option values are stored trimmed and lowercased (see buildInput)
+  const normalize = (v) => String(v ?? "").trim().toLowerCase();
+  const findOption = (v) => options.find((x) => normalize(x.dataset.value) == normalize(v));
+
+  let option = findOption(value);
+  if (!option && normalize(value) === "") {
+    // never saved: show the default instead of the "None" placeholder
+    option = (ele.dataset.default && findOption(ele.dataset.default)) || options[0];
   }
+  if (option) {
+    updateDropDownDisplay(option);
+    return;
+  }
+  if (normalize(value) === "") return;
+
+  // The saved value isn't in the list (e.g. a deleted pattern). Show it as it is rather than
+  // another option, so the GUI matches what the macro uses, and keep it as the value.
+  const selectEle = ele.children[0].children[0];
+  selectEle.dataset.value = value;
+  selectEle.textContent = options.length ? `${value} (not found)` : String(value);
+  selectEle.title = options.length ? "This saved value isn't one of the options. Choose one to replace it." : "";
+  try { updateDependentFields(); } catch (e) { /* ignore */ }
 }
 //close all other dropdown menus
 //if ele is undefined, close all menus
@@ -1508,6 +1553,8 @@ document.addEventListener("mouseout", dropdownHoverLeave);
 
 // Keybind recording functionality
 let keybindRecording = false;
+// clear a flag left on if the page reloaded mid-recording
+if (window.eel) eel.setKeybindRecording(false);
 let currentKeybindElement = null;
 let keybindSequence = [];
 
@@ -1521,11 +1568,12 @@ function startKeybindRecording(elementId) {
   keybindRecording = true;
   currentKeybindElement = element;
   element.dataset.recording = "true";
+  if (window.eel) eel.setKeybindRecording(true);
   element.style.borderColor = "var(--primary)";
   element.style.backgroundColor = "#36393F";
   element.style.boxShadow = "0 0 10px rgba(var(--primary-rgb), 0.3)";
   element.querySelector(".keybind-display").textContent =
-    "Press key combination...";
+    "Press key combination... (Backspace/Delete to clear)";
 
   // Reset sequence
   keybindSequence = [];
@@ -1560,14 +1608,17 @@ async function updateKeybindDisplay() {
 
     // Also update the button text directly as fallback
     const settings = await loadAllSettings();
-    const startKey = settings.start_keybind || "F1";
-    const pauseKey = settings.pause_keybind || "F2";
-    const stopKey = settings.stop_keybind || "F3";
-    const hotbarBuffStartKey = settings.hotbar_buff_start_keybind || "F4";
+    const startKey = settings.start_keybind ?? "F1";
+    const pauseKey = settings.pause_keybind ?? "F2";
+    const stopKey = settings.stop_keybind ?? "F3";
+    const hotbarBuffStartKey = settings.hotbar_buff_start_keybind ?? "F4";
+    const autoClickerKey = settings.autoclicker_keybind ?? "";
+    const autoGiftedBasicBeeStartKey = settings.auto_gifted_basic_bee_start_keybind ?? "";
+    const mutationRollingStartKey = settings.mutation_rolling_start_keybind ?? "";
 
     const startButton = document.getElementById("start-btn");
     if (startButton) {
-      startButton.textContent = `Start [${startKey}]`;
+      startButton.textContent = `Start [${startKey || "Not set"}]`;
     }
 
     // Update keybind input field displays
@@ -1575,13 +1626,16 @@ async function updateKeybindDisplay() {
     const pauseKeybindElement = document.getElementById("pause_keybind");
     const stopKeybindElement = document.getElementById("stop_keybind");
     const hotbarBuffStartKeybindElement = document.getElementById("hotbar_buff_start_keybind");
+    const autoClickerKeybindElement = document.getElementById("autoclicker_keybind");
+    const autoGiftedBasicBeeStartKeybindElement = document.getElementById("auto_gifted_basic_bee_start_keybind");
+    const mutationRollingStartKeybindElement = document.getElementById("mutation_rolling_start_keybind");
 
     if (
       startKeybindElement &&
       startKeybindElement.querySelector(".keybind-display")
     ) {
       startKeybindElement.querySelector(".keybind-display").textContent =
-        keybindDisplayText(startKey);
+        startKey ? keybindDisplayText(startKey) : "Click to record";
     }
 
     if (
@@ -1589,7 +1643,7 @@ async function updateKeybindDisplay() {
       pauseKeybindElement.querySelector(".keybind-display")
     ) {
       pauseKeybindElement.querySelector(".keybind-display").textContent =
-        keybindDisplayText(pauseKey);
+        pauseKey ? keybindDisplayText(pauseKey) : "Click to record";
     }
 
     if (
@@ -1597,7 +1651,7 @@ async function updateKeybindDisplay() {
       stopKeybindElement.querySelector(".keybind-display")
     ) {
       stopKeybindElement.querySelector(".keybind-display").textContent =
-        keybindDisplayText(stopKey);
+        stopKey ? keybindDisplayText(stopKey) : "Click to record";
     }
 
     if (
@@ -1605,7 +1659,22 @@ async function updateKeybindDisplay() {
       hotbarBuffStartKeybindElement.querySelector(".keybind-display")
     ) {
       hotbarBuffStartKeybindElement.querySelector(".keybind-display").textContent =
-        keybindDisplayText(hotbarBuffStartKey);
+        hotbarBuffStartKey ? keybindDisplayText(hotbarBuffStartKey) : "Click to record";
+    }
+
+    if (autoClickerKeybindElement && autoClickerKeybindElement.querySelector(".keybind-display")) {
+      autoClickerKeybindElement.querySelector(".keybind-display").textContent =
+        autoClickerKey ? keybindDisplayText(autoClickerKey) : "Click to record";
+    }
+
+    if (autoGiftedBasicBeeStartKeybindElement && autoGiftedBasicBeeStartKeybindElement.querySelector(".keybind-display")) {
+      autoGiftedBasicBeeStartKeybindElement.querySelector(".keybind-display").textContent =
+        autoGiftedBasicBeeStartKey ? keybindDisplayText(autoGiftedBasicBeeStartKey) : "Click to record";
+    }
+
+    if (mutationRollingStartKeybindElement && mutationRollingStartKeybindElement.querySelector(".keybind-display")) {
+      mutationRollingStartKeybindElement.querySelector(".keybind-display").textContent =
+        mutationRollingStartKey ? keybindDisplayText(mutationRollingStartKey) : "Click to record";
     }
   } catch (error) {
     // Silently handle errors
@@ -1616,6 +1685,7 @@ function stopKeybindRecording() {
   if (!keybindRecording) return;
 
   keybindRecording = false;
+  if (window.eel) eel.setKeybindRecording(false);
   if (currentKeybindElement) {
     currentKeybindElement.dataset.recording = "false";
     currentKeybindElement.style.borderColor = "var(--primary)";
@@ -1640,6 +1710,13 @@ function handleKeybindKeyDown(event) {
   const keyName = keybindKeyFromEvent(event);
   if (!keyName || keyName === "Fn") return;
 
+  if (keyName === "Backspace" || keyName === "Delete") {
+    const element = currentKeybindElement;
+    stopKeybindRecording();
+    saveKeybind(element, "");
+    return;
+  }
+
   // Add to sequence if not already present
   if (!keybindSequence.includes(keyName)) {
     keybindSequence.push(keyName);
@@ -1651,40 +1728,23 @@ function handleKeybindKeyDown(event) {
     displayText;
 }
 
-function finalizeKeybind() {
+async function finalizeKeybind() {
   if (!keybindRecording || !currentKeybindElement) return;
 
-  // Save the keybind combination
+  const element = currentKeybindElement;
   const keybindString = sortKeybindKeys(keybindSequence).join("+");
-  currentKeybindElement.dataset.keybind = keybindString;
-
-  // Update the display to show the saved keybind
-  const displayText = keybindDisplayText(keybindString);
-  currentKeybindElement.querySelector(".keybind-display").textContent =
-    displayText;
-
-  // Trigger the save function
-  const triggerFunction = currentKeybindElement.getAttribute(
-    "data-trigger-function"
-  );
-  if (triggerFunction) {
-    try {
-      // Replace 'this' with the actual element reference
-      const functionCall = triggerFunction.replace(
-        "this",
-        "currentKeybindElement"
-      );
-      eval(functionCall);
-
-      // Update UI elements in real time
-      updateKeybindDisplay();
-    } catch (error) {
-      // Silently handle errors
-    }
-  }
-
-  // Stop recording
+  const error = keybindValidationError(keybindString, element.id);
+  // Stop first so releasing the remaining modifier keys cannot save twice.
   stopKeybindRecording();
+  if (error) {
+    alert(error);
+    const existingKeybind = normalizeKeybindString(element.dataset.keybind);
+    element.querySelector(".keybind-display").textContent = existingKeybind
+      ? keybindDisplayText(existingKeybind)
+      : "Click to record";
+  } else {
+    await saveKeybind(element, keybindString);
+  }
 }
 
 function handleKeybindKeyUp(event) {
@@ -1931,26 +1991,3 @@ if (document.readyState === "loading") {
   initializeImageZoom();
 }
 
-// Re-initialize when new content is loaded (for dynamically loaded tabs)
-// Use MutationObserver to detect when new images are added
-const observer = new MutationObserver((mutations) => {
-  mutations.forEach((mutation) => {
-    mutation.addedNodes.forEach((node) => {
-      if (node.nodeType === 1) { // Element node
-        // Check if the node or its children contain zoomable images
-        if (node.classList && node.classList.contains("zoomable-image")) {
-          // Image is already set up by event delegation
-        } else if (node.querySelectorAll) {
-          const images = node.querySelectorAll(".zoomable-image");
-          // Images will be handled by event delegation
-        }
-      }
-    });
-  });
-});
-
-// Start observing the document body for changes
-observer.observe(document.body, {
-  childList: true,
-  subtree: true
-});

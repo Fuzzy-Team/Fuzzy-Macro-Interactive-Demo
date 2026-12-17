@@ -321,7 +321,39 @@
     return clean || "pattern";
   }
 
+  // Quest gathering objectives, generated from the macro's quest catalog.
+  const QUEST_OBJECTIVE_TYPES = [{"value":"fieldtoken_blueberry","label":"Collect Blueberry Tokens","field":null,"fields":["blue flower","bamboo","pine tree","stump"]},{"value":"fieldtoken_strawberry","label":"Collect Strawberry Tokens","field":null,"fields":["mushroom","strawberry","rose","pepper"]},{"value":"gather_bamboo","label":"Pollen in Bamboo","field":"bamboo","fields":["bamboo"]},{"value":"gather_blue_flower","label":"Pollen in Blue Flower","field":"blue flower","fields":["blue flower"]},{"value":"gather_cactus","label":"Pollen in Cactus","field":"cactus","fields":["cactus"]},{"value":"gather_clover","label":"Pollen in Clover","field":"clover","fields":["clover"]},{"value":"gather_coconut","label":"Pollen in Coconut","field":"coconut","fields":["coconut"]},{"value":"gather_dandelion","label":"Pollen in Dandelion","field":"dandelion","fields":["dandelion"]},{"value":"gather_mountain_top","label":"Pollen in Mountain Top","field":"mountain top","fields":["mountain top"]},{"value":"gather_mushroom","label":"Pollen in Mushroom","field":"mushroom","fields":["mushroom"]},{"value":"gather_pepper","label":"Pollen in Pepper","field":"pepper","fields":["pepper"]},{"value":"gather_pine_tree","label":"Pollen in Pine Tree","field":"pine tree","fields":["pine tree"]},{"value":"gather_pineapple","label":"Pollen in Pineapple","field":"pineapple","fields":["pineapple"]},{"value":"gather_pumpkin","label":"Pollen in Pumpkin","field":"pumpkin","fields":["pumpkin"]},{"value":"gather_rose","label":"Pollen in Rose","field":"rose","fields":["rose"]},{"value":"gather_spider","label":"Pollen in Spider","field":"spider","fields":["spider"]},{"value":"gather_strawberry","label":"Pollen in Strawberry","field":"strawberry","fields":["strawberry"]},{"value":"gather_stump","label":"Pollen in Stump","field":"stump","fields":["stump"]},{"value":"gather_sunflower","label":"Pollen in Sunflower","field":"sunflower","fields":["sunflower"]},{"value":"gathergoo_bamboo","label":"Goo in Bamboo","field":"bamboo","fields":["bamboo"]},{"value":"gathergoo_blue_flower","label":"Goo in Blue Flower","field":"blue flower","fields":["blue flower"]},{"value":"gathergoo_cactus","label":"Goo in Cactus","field":"cactus","fields":["cactus"]},{"value":"gathergoo_clover","label":"Goo in Clover","field":"clover","fields":["clover"]},{"value":"gathergoo_dandelion","label":"Goo in Dandelion","field":"dandelion","fields":["dandelion"]},{"value":"gathergoo_mountain_top","label":"Goo in Mountain Top","field":"mountain top","fields":["mountain top"]},{"value":"gathergoo_mushroom","label":"Goo in Mushroom","field":"mushroom","fields":["mushroom"]},{"value":"gathergoo_pine_tree","label":"Goo in Pine Tree","field":"pine tree","fields":["pine tree"]},{"value":"gathergoo_pineapple","label":"Goo in Pineapple","field":"pineapple","fields":["pineapple"]},{"value":"gathergoo_pumpkin","label":"Goo in Pumpkin","field":"pumpkin","fields":["pumpkin"]},{"value":"gathergoo_rose","label":"Goo in Rose","field":"rose","fields":["rose"]},{"value":"gathergoo_strawberry","label":"Goo in Strawberry","field":"strawberry","fields":["strawberry"]},{"value":"gathergoo_stump","label":"Goo in Stump","field":"stump","fields":["stump"]},{"value":"gathergoo_sunflower","label":"Goo in Sunflower","field":"sunflower","fields":["sunflower"]},{"value":"gatherpetal_bamboo","label":"Bloom Petals in Bamboo","field":"bamboo","fields":["bamboo"]},{"value":"gatherpetal_clover","label":"Bloom Petals in Clover","field":"clover","fields":["clover"]},{"value":"gatherpetal_dandelion","label":"Bloom Petals in Dandelion","field":"dandelion","fields":["dandelion"]},{"value":"gatherpetal_mushroom","label":"Bloom Petals in Mushroom","field":"mushroom","fields":["mushroom"]},{"value":"gatherpetal_pine_tree","label":"Bloom Petals in Pine Tree","field":"pine tree","fields":["pine tree"]},{"value":"gatherpetal_pineapple","label":"Bloom Petals in Pineapple","field":"pineapple","fields":["pineapple"]},{"value":"gatherpetal_spider","label":"Bloom Petals in Spider","field":"spider","fields":["spider"]},{"value":"gatherpetal_strawberry","label":"Bloom Petals in Strawberry","field":"strawberry","fields":["strawberry"]},{"value":"pollen_any","label":"Collect Any Pollen","field":null,"fields":["sunflower","dandelion","mushroom","blue flower","clover","strawberry","spider","bamboo","pineapple","stump","cactus","pumpkin","pine tree","rose","mountain top","pepper","coconut"]},{"value":"pollen_blue","label":"Collect Blue Pollen","field":null,"fields":["blue flower","bamboo","pine tree","stump"]},{"value":"pollen_red","label":"Collect Red Pollen","field":null,"fields":["mushroom","strawberry","rose","pepper"]},{"value":"pollen_white","label":"Collect White Pollen","field":null,"fields":["sunflower","dandelion","mushroom","blue flower","clover","strawberry","spider","bamboo","pineapple","stump","cactus","pumpkin","pine tree","rose","pepper","coconut"]},{"value":"pollengoo_any","label":"Collect Any Goo","field":null,"fields":["sunflower","dandelion","mushroom","blue flower","clover","strawberry","spider","bamboo","pineapple","stump","cactus","pumpkin","pine tree","rose","mountain top","pepper","coconut"]},{"value":"pollengoo_blue","label":"Collect Blue Goo","field":null,"fields":["blue flower","bamboo","pine tree","stump"]},{"value":"pollengoo_red","label":"Collect Red Goo","field":null,"fields":["mushroom","strawberry","rose","pepper"]},{"value":"pollengoo_white","label":"Collect White Goo","field":null,"fields":["sunflower","dandelion","mushroom","blue flower","clover","strawberry","spider","bamboo","pineapple","stump","cactus","pumpkin","pine tree","rose","pepper","coconut"]},{"value":"token_blueability","label":"Collect Blue Ability Tokens","field":null,"fields":["blue flower","bamboo","pine tree","stump"]},{"value":"token_blueboost","label":"Collect Blue Boost Tokens","field":null,"fields":["blue flower","bamboo","pine tree","stump"]},{"value":"token_bomb","label":"Collect Bomb Tokens","field":null,"fields":["blue flower","bamboo","pine tree","stump"]},{"value":"token_honey","label":"Collect Honey Tokens","field":null,"fields":["sunflower","dandelion","mushroom","blue flower","clover","strawberry","spider","bamboo","pineapple","stump","cactus","pumpkin","pine tree","rose","mountain top","pepper","coconut"]},{"value":"token_rage","label":"Collect Rage Tokens","field":null,"fields":["mushroom","strawberry","rose","pepper"]},{"value":"token_redability","label":"Collect Red Ability Tokens","field":null,"fields":["mushroom","strawberry","rose","pepper"]},{"value":"token_redboost","label":"Collect Red Boost Tokens","field":null,"fields":["mushroom","strawberry","rose","pepper"]},{"value":"use_blueextract","label":"Use Blue Extract","field":null,"fields":["sunflower","dandelion","mushroom","blue flower","clover","strawberry","spider","bamboo","pineapple","stump","cactus","pumpkin","pine tree","rose","mountain top","pepper","coconut"]},{"value":"use_cloudvial","label":"Use Cloud Vial","field":null,"fields":["sunflower","dandelion","mushroom","blue flower","clover","strawberry","spider","bamboo","pineapple","stump","cactus","pumpkin","pine tree","rose","mountain top","pepper","coconut"]},{"value":"use_fielddice","label":"Use Field Dice","field":null,"fields":["sunflower","dandelion","mushroom","blue flower","clover","strawberry","spider","bamboo","pineapple","stump","cactus","pumpkin","pine tree","rose","mountain top","pepper","coconut"]},{"value":"use_magicbean","label":"Use Magic Bean","field":null,"fields":["sunflower","dandelion","mushroom","blue flower","clover","strawberry","spider","bamboo","pineapple","stump","cactus","pumpkin","pine tree","rose","mountain top","pepper","coconut"]},{"value":"use_redextract","label":"Use Red Extract","field":null,"fields":["sunflower","dandelion","mushroom","blue flower","clover","strawberry","spider","bamboo","pineapple","stump","cactus","pumpkin","pine tree","rose","mountain top","pepper","coconut"]}];
+
   const exposed = {};
+
+  // The macro describes each pattern with an object; the demo only stores names.
+  function getPatternList() {
+    const state = loadState();
+    return (state.patterns || []).map((entry) => {
+      const name = typeof entry === "string" ? entry : entry.name || entry.value;
+      return {
+        name,
+        label: name,
+        value: name,
+        type: "py",
+        ai_backed: false,
+        requires_models: false,
+        description: "",
+        supported_fields: null,
+        controls: null,
+      };
+    });
+  }
+
+  // Each gather-list slot keeps its own settings over the field's defaults.
+  function gatherSlot(profile, index) {
+    if (!Number.isInteger(index) || index < 0 || index >= (profile.fields || []).length) {
+      throw new Error(`Gather field ${Number.isInteger(index) ? index + 1 : index} no longer exists`);
+    }
+    if (!Array.isArray(profile.fields_settings)) profile.fields_settings = [];
+    while (profile.fields_settings.length < profile.fields.length) profile.fields_settings.push({});
+    return profile.fields_settings[index] || {};
+  }
 
   window.eel = {
     expose(fn, name) {
@@ -380,10 +412,9 @@
       return deepClone(state.fieldsData);
     }),
 
-    getPatterns: method(() => {
-      const state = loadState();
-      return deepClone(state.patterns || []);
-    }),
+    getPatterns: method(() => getPatternList()),
+
+    getDefaultPatterns: method(() => getPatternList()),
 
     importPatterns: method((patterns) => {
       const state = loadState();
@@ -734,6 +765,75 @@
     }),
 
     exportDebugZip: method(() => [false, "Not available in static demo mode."]),
+
+    applyMacroProfileChange: method((scope, setting, value) => {
+      const state = loadState();
+      if (scope === "general") {
+        state.general[setting] = value;
+      } else {
+        getCurrentProfile(state)[setting] = value;
+      }
+      saveState(state);
+      return { ok: true };
+    }),
+
+    loadGatherEntry: method((index) => {
+      const state = loadState();
+      const profile = getCurrentProfile(state);
+      const own = gatherSlot(profile, index);
+      const base = state.fieldsData[String(profile.fields[index]).toLowerCase()] || defaultFieldSettings();
+      return deepClone({ ...base, ...own });
+    }),
+
+    saveGatherEntry: method((index, field, settings) => {
+      const state = loadState();
+      const profile = getCurrentProfile(state);
+      gatherSlot(profile, index);
+      profile.fields[index] = field;
+      profile.fields_settings[index] = { ...defaultFieldSettings(), ...(settings || {}) };
+      saveState(state);
+      return true;
+    }),
+
+    setGatherEntryField: method((index, field) => {
+      const state = loadState();
+      const profile = getCurrentProfile(state);
+      gatherSlot(profile, index);
+      profile.fields[index] = field;
+      profile.fields_settings[index] = {};
+      saveState(state);
+      return true;
+    }),
+
+    getPlanterDropPlanters: method(() => ({
+      planter_monthly_waxes: [
+        "blue_clay", "candy", "heat-treated", "hydroponic", "pesticide", "petal", "plastic", "red_clay", "tacky",
+      ],
+      planter_bonus_loot: [
+        "candy", "heat-treated", "hydroponic", "pesticide", "planter_of_plenty", "red_clay", "tacky",
+      ],
+    })),
+
+    getQuestObjectiveTypes: method(() => deepClone(QUEST_OBJECTIVE_TYPES)),
+
+    getQuestGatherDefaults: method(() => ({
+      field: "auto",
+      pattern: "auto",
+      mins: 10,
+      backpack: 95,
+      return: "reset",
+    })),
+
+    getSystemFonts: method(() => []),
+    getVicHopStats: method(() => []),
+    getTadAltStatus: method(() => ({})),
+    getModelDownloadProgress: method(() => null),
+    getModelDownloadStatus: method(() => ({ running: false, progress: null, result: null })),
+    usesLegacyDiscordBot: method(() => false),
+    moveBlenderSlots: method(() => true),
+    setKeybindRecording: method(() => true),
+    openLogFolder: method(() => false),
+    openInteractiveReport: method(() => false),
 
     openLink: method((url) => {
       if (url) window.open(url, "_blank", "noopener,noreferrer");
