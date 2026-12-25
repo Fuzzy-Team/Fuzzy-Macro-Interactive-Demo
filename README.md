@@ -25,4 +25,22 @@ cd /path/to/Fuzzy-Macro-Interactive-Demo
 npx --yes serve -p 8080
 ```
 
-If `./eel.js` is missing, the bundled `scripts/eel-fallback.js` still provides a mock backend for the interactive demo.
+## Staying in sync with the macro
+
+The demo is the macro's own web UI with a stand-in for its Python side. Don't edit the UI here, because the next sync replaces it. Demo-only code is in `demo/`:
+
+- `sync.py` rebuilds the demo from a Fuzzy Macro checkout. It copies the UI and icons, changes the update button to "Reset demo", and writes the macro's default settings, fields, patterns and quests to `macro-data.js`.
+- `eel-fallback.js` answers the UI's calls and keeps the visitor's settings in their browser.
+- `check.py` opens every page in a headless browser and fails on errors or missing files.
+
+The "Sync with Fuzzy Macro" workflow does this and pushes the result to `main`, which publishes it. Run it from the Actions tab. It uses the latest stable release unless you enter another tag.
+
+If a release adds a call that `eel-fallback.js` doesn't have, the workflow fails, names the call, and leaves the published demo as it was. Add the call, push, and run the workflow again.
+
+To sync by hand:
+
+```bash
+python3 demo/sync.py /path/to/Fuzzy-Macro
+pip install playwright && playwright install --only-shell chromium
+python3 demo/check.py
+```

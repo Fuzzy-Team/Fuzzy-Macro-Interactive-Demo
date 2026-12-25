@@ -11,21 +11,21 @@ const boostHotbarItems = [
     { name: "Black Balloon", icon: "./assets/icons/black_balloon.png", every: 5, unit: "mins" },
     { name: "Blue Extract", icon: "./assets/icons/blue_extract.png", every: 10, unit: "mins" },
     { name: "Box-O-Frogs", icon: "./assets/icons/box_o_frogs.png", every: 3, unit: "mins" },
-    { name: "Coconut", icon: "./assets/icons/coconuts.webp", every: 10, unit: "secs" },
+    { name: "Coconut", icon: "/memory-match-icons/extreme/coconuts.webp", every: 10, unit: "secs" },
     { name: "Enzymes", icon: "./assets/icons/enzymes.png", every: 10, unit: "mins" },
     { name: "Field Dice", icon: "./assets/icons/field_dice.png", every: 15, unit: "mins" },
     { name: "Glitter", icon: "./assets/icons/glitter.png", every: 905, unit: "secs" },
     { name: "Glue", icon: "./assets/icons/glue.png", every: 10, unit: "mins" },
     { name: "Gumdrops", icon: "./assets/icons/gumdrops.png", every: 2, unit: "secs" },
-    { name: "Jelly Beans", icon: "./assets/icons/jelly_beans.webp", every: 30, unit: "secs" },
-    { name: "Micro-Converter", icon: "./assets/icons/micro-converter.webp", every: 5, unit: "secs" },
+    { name: "Jelly Beans", icon: "/memory-match-icons/normal/jelly%20beans.webp", every: 30, unit: "secs" },
+    { name: "Micro-Converter", icon: "/memory-match-icons/normal/micro-converter.webp", every: 5, unit: "secs" },
     { name: "Oil", icon: "./assets/icons/oil.png", every: 10, unit: "mins" },
     { name: "Pink Balloon", icon: "./assets/icons/pink_balloon.png", every: 3, unit: "mins" },
     { name: "Purple Potion", icon: "./assets/icons/purple_potion.png", every: 15, unit: "mins" },
     { name: "Red Balloon", icon: "./assets/icons/red_balloon.png", every: 3, unit: "mins" },
     { name: "Red Extract", icon: "./assets/icons/red_extract.png", every: 10, unit: "mins" },
     { name: "Snowflake", icon: "./assets/icons/snowflake.png", every: 3, unit: "secs" },
-    { name: "Stinger", icon: "./assets/icons/stingers.webp", every: 30, unit: "secs" },
+    { name: "Stinger", icon: "/memory-match-icons/extreme/stingers.webp", every: 30, unit: "secs" },
     { name: "Super Smoothie", icon: "./assets/icons/super_smoothie.png", every: 20, unit: "mins" },
     { name: "Tropical Drink", icon: "./assets/icons/tropical_drink.png", every: 10, unit: "mins" },
     { name: "Whirligig", icon: "./assets/icons/whirligig.png", every: 3, unit: "mins" },
@@ -41,6 +41,45 @@ const boostHotbarItemOptions = [
     })),
 ]
 
+//what a slot can have its own timer for, matching ACTIVITIES in modules/macro/hotbar.py
+const hotbarActivities = [
+    { label: "Gathering", value: "gathering" },
+    { label: "Converting", value: "converting" },
+    { label: "Travelling", value: "travelling" },
+    { label: "Returning to Hive", value: "returning" },
+    { label: "Full Bag", value: "full_bag" },
+    { label: "Fighting Mondo", value: "mondo" },
+]
+
+//one setting holding {activity: {every, format}}; script.js reads and fills it through the two functions below
+function buildActivityTimers(id) {
+    const save = "saveSetting(this.closest('.activity-timers'), 'profile')"
+    return `<div id="${id}" class="activity-timers">${hotbarActivities.map(({ label, value }) => `
+        <div class="activity-timer" data-activity="${value}">
+            <span>${label}</span>
+            <input type="text" class="poppins-regular textbox" data-input-type="float" data-input-limit="0" aria-label="${label} interval" placeholder="Use Every" onkeypress="return textboxRestriction(this, event)" onchange="${save}">
+            ${buildInput(`${id}_${value}_format`, { name: "dropdown", data: ["Secs", "Mins"], triggerFunction: save, length: 6 })}
+        </div>`).join("")}
+    </div>`
+}
+
+function readActivityTimers(ele) {
+    const timers = {}
+    ele.querySelectorAll(".activity-timer").forEach((row) => {
+        const every = parseFloat(row.querySelector("input").value)
+        if (every > 0) timers[row.dataset.activity] = { every, format: String(getDropdownValue(row.querySelector(".custom-select"))).toLowerCase() }
+    })
+    return timers
+}
+
+function showActivityTimers(ele, timers) {
+    ele.querySelectorAll(".activity-timer").forEach((row) => {
+        const timer = timers?.[row.dataset.activity]
+        row.querySelector("input").value = timer?.every ?? ""
+        setDropdownValue(row.querySelector(".custom-select"), timer?.format ?? "secs")
+    })
+}
+
 //show the picked item's icon on the slot button and the slot panel
 function updateBoostHotbarIcons() {
     for (let slot = 1; slot <= 7; slot++) {
@@ -48,23 +87,45 @@ function updateBoostHotbarIcons() {
         const frame = document.querySelector(`#boost-slot-${slot} .boost-hotbar-slot-frame`)
         const icon = document.querySelector(`#boost-hotbar-slot-${slot}-panel .boost-hotbar-panel-icon`)
         if (!dropdown || !frame || !icon) continue
-        const item = boostHotbarItems.find((x) => x.value === getDropdownValue(dropdown))
-        const html = item ? `<img src="${item.icon}" alt="${item.name}">` : `<span class="boost-hotbar-slot-empty"></span>`
-        frame.innerHTML = html
-        icon.innerHTML = html
-        icon.classList.toggle("boost-hotbar-panel-icon-empty", !item)
-        document.getElementById(`boost-slot-${slot}`).title = item ? `Slot ${slot}: ${item.name}` : `Slot ${slot}`
+        const itemValue = getDropdownValue(dropdown)
+        const item = boostHotbarItems.find((x) => x.value === itemValue)
+        const nextKey = item ? item.value : ""
+        if (frame.dataset.itemValue !== nextKey) {
+            const html = item ? `<img src="${item.icon}" alt="${item.name}">` : `<span class="boost-hotbar-slot-empty"></span>`
+            frame.innerHTML = html
+            icon.innerHTML = html
+            frame.dataset.itemValue = nextKey
+            icon.classList.toggle("boost-hotbar-panel-icon-empty", !item)
+            const slotBtn = document.getElementById(`boost-slot-${slot}`)
+            if (slotBtn) slotBtn.title = item ? `Slot ${slot}: ${item.name}` : `Slot ${slot}`
+        }
         //the Field row only matters for In Field
         const fieldForm = document.getElementById(`hotbar${slot}_field`)?.closest("form")
-        if (fieldForm) fieldForm.style.display = getDropdownValue(document.getElementById(`hotbar${slot}_use_when`)) === "field" ? "" : "none"
+        if (fieldForm) {
+            const nextDisplay = getDropdownValue(document.getElementById(`hotbar${slot}_use_when`)) === "field" ? "" : "none"
+            if (fieldForm.style.display !== nextDisplay) fieldForm.style.display = nextDisplay
+        }
+        //From Inventory needs an item that can be searched for by name
+        const inventoryForm = document.getElementById(`hotbar${slot}_from_inventory`)?.closest("form")
+        if (inventoryForm) {
+            const nextDisplay = ["", "none", "other", "sprinkler builder"].includes(nextKey) ? "none" : ""
+            if (inventoryForm.style.display !== nextDisplay) inventoryForm.style.display = nextDisplay
+        }
     }
 }
 
 //save the picked item and set the slot's timer to the item's buff time. The timer can still be edited afterwards.
 async function pickBoostHotbarItem(dropdown) {
     if (!(await saveSetting(dropdown, "profile"))) return
+    updateBoostHotbarIcons()
     const slot = dropdown.id.match(/\d+/)[0]
     const item = boostHotbarItems.find((x) => x.value === getDropdownValue(dropdown))
+    const nextKey = item ? item.value : ""
+    const fromInventory = document.getElementById(`hotbar${slot}_from_inventory`)
+    if (fromInventory && fromInventory.checked && ["", "none", "other", "sprinkler builder"].includes(nextKey)) {
+        fromInventory.checked = false
+        if (!(await saveSetting(fromInventory, "profile"))) return
+    }
     if (!item || !item.every) return
     const valueEle = document.getElementById(`hotbar${slot}_use_every_value`)
     const formatEle = document.getElementById(`hotbar${slot}_use_every_format`)
@@ -95,8 +156,11 @@ async function loadBoost(){
     // Backend refreshes reload this tab while it is open; keep the slot the user selected.
     const activeSlot = document.querySelector("#boost-hotbar-strip .boost-hotbar-slot.active")
     switchBoostHotbarSlot(activeSlot ? Number(activeSlot.id.replace("boost-slot-", "")) : 1)
+    //the sticker chips must exist before loadInputs ticks the saved ones
+    await buildStickerKeepList();
     const settings = await loadAllSettings();
     loadInputs(settings);
+    showKeptStickers();
     try {
         const patterns = await eel.getDefaultPatterns()();
         setDropdownData("tad_alt_gather_shape", patterns);
@@ -114,19 +178,32 @@ async function loadBoost(){
     const sendField = document.getElementById("tad_alt_send_field");
     if (sendField && getDropdownValue(sendField) === "none") setDropdownValue(sendField, "pine tree");
     refreshTadAltStatus();
-    clearInterval(tadAltStatusTimer);
-    tadAltStatusTimer = setInterval(refreshTadAltStatus, 3000);
+    if (!tadAltStatusTimer) tadAltStatusTimer = setInterval(refreshTadAltStatus, 3000);
 }
 
 let tadAltStatusTimer = null;
+let tadAltStatusInFlight = false;
+// tab.js registers switchTab on this parent first. The sidebar items may not exist yet.
+$("#tabs-placeholder").on("click", "#boost-tab", () => refreshTadAltStatus());
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshTadAltStatus();
+});
 const tadAltSendStarted = {}; //alt number -> when its Send was pressed, in seconds
+
+function isTadAltStatusVisible() {
+    if (document.hidden) return false;
+    const boostTab = document.getElementById("boost-tab");
+    if (boostTab && !boostTab.classList.contains("active")) return false;
+    const altTab = document.getElementById("boost-tad-alt-sync");
+    if (altTab && !altTab.classList.contains("active")) return false;
+    return true;
+}
 
 //Alts cannot answer over a webhook, so this shows what the host last sent: "sent" means Discord accepted the commands.
 async function refreshTadAltStatus() {
-    if (!document.getElementById("tad_alt_1_status")) {
-        clearInterval(tadAltStatusTimer);
-        return;
-    }
+    if (document.hidden || tadAltStatusInFlight || !document.getElementById("tad_alt_1_status")) return;
+    if (!Object.keys(tadAltSendStarted).length && !isTadAltStatusVisible()) return;
+    tadAltStatusInFlight = true;
     try {
         const status = await eel.getTadAltStatus()();
         for (const number of [1, 2, 3]) {
@@ -151,6 +228,8 @@ async function refreshTadAltStatus() {
         }
     } catch (error) {
         console.error("Could not read Alt Sync status", error);
+    } finally {
+        tadAltStatusInFlight = false;
     }
 }
 
@@ -224,5 +303,8 @@ function clearAFBData(ele){
 }
 
 $("#boost-placeholder")
-.load("../htmlImports/tabs/boost.html", loadBoost) //load kill tab
-.on("click", ".boost-tab-item", (event) => switchBoostTab(event.currentTarget)) //navigate between tabs
+.load("../htmlImports/tabs/boost.html", loadBoost) //load boost tab
+.on("click", ".boost-tab-item", (event) => {
+    switchBoostTab(event.currentTarget)
+    if (event.currentTarget.id === "boost-tad-alt-sync") refreshTadAltStatus()
+}) //navigate between tabs

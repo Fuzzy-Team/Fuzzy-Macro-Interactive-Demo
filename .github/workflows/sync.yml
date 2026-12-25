@@ -1,0 +1,58 @@
+name: Sync with Fuzzy Macro
+
+# Rebuilds the demo from a Fuzzy Macro release. Pushing to main publishes it.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Fuzzy Macro tag, branch or commit. Leave empty for the latest stable release.
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency: sync
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find the version to follow
+        id: macro
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref }}
+        run: |
+          ref="${REF:-$(gh release view -R Fuzzy-Team/Fuzzy-Macro --json tagName -q .tagName)}"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: Fuzzy-Team/Fuzzy-Macro
+          ref: ${{ steps.macro.outputs.ref }}
+          path: .macro
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rebuild the demo
+        id: build
+        run: |
+          python demo/sync.py .macro
+          rm -rf .macro
+          git add -A
+          git diff --cached --quiet || echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Click through the demo
+        if: steps.build.outputs.changed
+        run: |
+          pip install playwright==1.55.0
+          playwright install --with-deps --only-shell chromium
+          python demo/check.py
+      - name: Publish
+        if: steps.build.outputs.changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update demo to Fuzzy Macro $(cat version.txt)"
+          git push

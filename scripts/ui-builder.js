@@ -2,6 +2,7 @@
 //avoids repetition of building the same elements
 
 //commonly used
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const slotArray = [1, 2, 3, 4, 5, 6, 7];
 
 function toTitleCase(str) {
@@ -14,6 +15,23 @@ function toTitleCase(str) {
 const stripHTMLTags = str => str.replace(/<[^>]*(?:>|$)/g, '');
 const saveGeneralTriggerFunction = "saveSetting(this, 'general')";
 const saveProfileTriggerFunction = "saveSetting(this, 'profile')";
+
+function settingCheckbox(id, title, desc, triggerFunction = saveProfileTriggerFunction) {
+  return { id, title, desc, type: { name: "checkbox", triggerFunction } };
+}
+
+function settingTextbox(id, title, desc, inputType = "int", inputLimit, triggerFunction = saveProfileTriggerFunction, extra) {
+  const type = { name: "textbox", inputType, triggerFunction };
+  if (inputLimit) type.inputLimit = inputLimit;
+  if (extra) Object.assign(type, extra);
+  return { id, title, desc, type };
+}
+
+function settingDropdown(id, title, desc, data, triggerFunction = saveProfileTriggerFunction, length) {
+  const type = { name: "dropdown", data, triggerFunction };
+  if (length) type.length = length;
+  return { id, title, desc, type };
+}
 
 //id: id of input element
 /*
@@ -45,7 +63,7 @@ const saveProfileTriggerFunction = "saveSetting(this, 'profile')";
         name: "button",
         triggerFunction: "func()",
         text: "reset" //button text
-        length: 10, //in rem units, defaults to 5 if not included
+        length: 10, //button width in rem
     }
     color: (#RRGGBB hex textbox plus a picker, for the Custom theme)
     type: {
@@ -65,7 +83,7 @@ const saveProfileTriggerFunction = "saveSetting(this, 'profile')";
 //data: array of values to set
 function setDropdownData(id, data) {
   //create the html (normalize data-value to match buildInput processing)
-  let html = "";
+  const parts = [];
   data.forEach((x) => {
     let value = x;
     let display = x;
@@ -77,19 +95,18 @@ function setDropdownData(id, data) {
     if (typeof value === "string") {
       value = stripHTMLTags(value);
       try {
-        value = value.replace(/[^\p{L}\p{N}\p{P}\p{Z}^$\n]/gu, "");
+        value = value.replace(/[^\p{L}\p{N}\p{P}\p{Z}\p{Sm}^$\n]/gu, "");
       } catch (e) {
         // If the unicode regex isn't supported, fall back to a simpler remove-emojis step
-        value = value.replace(/[^\w\s\-\.,]/g, "");
+        value = value.replace(/[^\w\s\-\.,+=~|]/g, "");
       }
       value = value.trim().toLowerCase();
     }
-    html += `<div class = "option" data-value = "${value}">${display}</div>`;
+    parts.push(`<div class = "option" data-value = "${value}">${display}</div>`);
   });
-  //add it to the element
   const container = document.getElementById(id);
   if (container && container.children[1] && container.children[1].children[0]) {
-    container.children[1].children[0].innerHTML = html;
+    container.children[1].children[0].innerHTML = parts.join("");
   }
 }
 
@@ -105,7 +122,10 @@ function toggleMultiCheckOption(option, event) {
   const willCheck = !input.checked;
   if (willCheck && maxSelections > 0) {
     const selected = Array.from(list.querySelectorAll("input[type='checkbox']:checked"));
-    if (selected.length >= maxSelections) return;
+    if (selected.length >= maxSelections) {
+      alert(`You can pick up to ${maxSelections} here. Unpick one first.`);
+      return;
+    }
   }
   input.checked = willCheck;
   input.dispatchEvent(new Event("change"));
@@ -120,7 +140,7 @@ function buildInput(id, type) {
   } else if (type.name == "dropdown") {
     const defaultValue = type.multiple ? "None" : "None";
     const defaultDataValue = type.multiple ? "[]" : "none";
-    let html = `
+    const parts = [`
         <div data-onchange="${type.triggerFunction
       }" id = ${id} class="custom-select poppins-regular" data-default="${type.default ?? ""}" data-multiple="${type.multiple ? "true" : "false"}" data-max-selections="${type.maxSelections ? type.maxSelections : 0}" style="width: ${type.length ? type.length : 10
       }rem; margin-top: 0.6rem;">
@@ -130,7 +150,7 @@ function buildInput(id, type) {
             </div>
             <div class="select-menu-relative">
                 <div class="select-menu" style="display: none;">
-        `;
+        `];
     for (let i = 0; i < type.data.length; i++) {
       const x = type.data[i];
       let value = x;
@@ -142,15 +162,15 @@ function buildInput(id, type) {
       }
       if ($.type(value) === "string") {
         value = stripHTMLTags(value);
-        value = value.replace(/[^\p{L}\p{N}\p{P}\p{Z}^$\n]/gu, ""); //remove emojis
-        value = value.trim().toLowerCase(); //remove leading/trailing white space, also set to lowercase
+        value = value.replace(/[^\p{L}\p{N}\p{P}\p{Z}\p{Sm}^$\n]/gu, ""); //remove emojis
+        value = value.trim().toLowerCase();
       }
-      html += `<div class = "option" data-value = "${value}">${display}</div>`;
+      parts.push(`<div class = "option" data-value = "${value}">${display}</div>`);
     }
-    html += `</div>
+    parts.push(`</div>
             </div>
-        </div>`;
-    return html;
+        </div>`);
+    return parts.join("");
   } else if (type.name == "textbox") {
     let html = `<input type="text" id="${id}" style="width: ${type.length ? type.length : 10
       }rem; margin-top: 0.6rem;" class="poppins-regular textbox" data-input-type="${type.inputType
@@ -203,17 +223,17 @@ function buildInput(id, type) {
       </div>`;
     return html;
   } else if (type.name == "draglist") {
-    let html = `<div id="${id}" class="drag-list" data-onchange="${type.triggerFunction}" style="margin-top: 0.6rem;">
-            <div class="drag-list-container" id="${id}-container">`;
+    const parts = [`<div id="${id}" class="drag-list" data-onchange="${type.triggerFunction}" style="margin-top: 0.6rem;">
+            <div class="drag-list-container" id="${id}-container">`];
     for (let i = 0; i < type.data.length; i++) {
       const item = type.data[i];
-      html += `<div class="drag-item" data-id="${item.id}" draggable="true">
+      parts.push(`<div class="drag-item" data-id="${item.id}" draggable="true">
                 <span class="drag-handle">⋮⋮</span>
                 <span class="drag-text">${item.name}</span>
-            </div>`;
+            </div>`);
     }
-    html += `</div></div>`;
-    return html;
+    parts.push(`</div></div>`);
+    return parts.join("");
   } else if (type.name == "multicheck") {
     const triggerFunction = type.triggerFunction
       ? type.triggerFunction.replaceAll("this", `document.getElementById('${id}')`)
@@ -221,11 +241,23 @@ function buildInput(id, type) {
     const variantClass = type.variant
       ? ` ${String(type.variant).split(/\s+/).filter(Boolean).map((x) => `multi-checklist-${x}`).join(" ")}`
       : "";
-    const showTileLabel = String(type.variant || "").split(/\s+/).includes("report-buffs");
+    const showTileLabel = /(^|\s)(report-buffs|stickers)(\s|$)/.test(type.variant || "");
     const maxSelectionsAttr = type.maxSelections ? ` data-max-selections="${type.maxSelections}"` : "";
     // inverted: a lit tile means enabled, and the saved list holds the tiles left unlit
     const invertAttr = type.inverted ? ` data-inverted="true"` : "";
-    let html = `<div id="${id}" class="multi-checklist${variantClass}"${maxSelectionsAttr}${invertAttr} style="margin-top: 0.6rem;">`;
+    const typeLabels = {
+      normal: "Memory Match",
+      mega: "Mega Memory Match",
+      extreme: "Extreme Memory Match",
+      winter: "Winter Memory Match",
+    };
+    const typeBadges = {
+      normal: "N",
+      mega: "M",
+      extreme: "E",
+      winter: "W",
+    };
+    const parts = [`<div id="${id}" class="multi-checklist${variantClass}"${maxSelectionsAttr}${invertAttr} style="margin-top: 0.6rem;">`];
     for (let i = 0; i < type.data.length; i++) {
       const item = type.data[i];
       let value = item;
@@ -242,23 +274,11 @@ function buildInput(id, type) {
       }
       if ($.type(value) === "string") {
         value = stripHTMLTags(value);
-        value = value.replace(/[^\p{L}\p{N}\p{P}\p{Z}^$\n]/gu, "");
+        value = value.replace(/[^\p{L}\p{N}\p{P}\p{Z}\p{Sm}^$\n]/gu, "");
         value = value.trim().toLowerCase();
       }
       const labelHtml = showTileLabel ? `<span class="multi-check-label">${display}</span>` : "";
       const imageHtml = image ? `<img src="${image}" alt="${display}" draggable="false">${labelHtml}` : `<span>${display}</span>`;
-      const typeLabels = {
-        normal: "Memory Match",
-        mega: "Mega Memory Match",
-        extreme: "Extreme Memory Match",
-        winter: "Winter Memory Match",
-      };
-      const typeBadges = {
-        normal: "N",
-        mega: "M",
-        extreme: "E",
-        winter: "W",
-      };
       const badgeText = types.length
         ? types.map((type) => typeBadges[type] || type).join("/")
         : (firstType ? String(firstType).replace(" Memory Match", "").trim() : "");
@@ -266,13 +286,13 @@ function buildInput(id, type) {
         ? `${display} - found in ${types.map((type) => typeLabels[type] || type).join(", ")}`
         : (firstType ? `${display} - first found in ${firstType}` : display);
       const badgeHtml = badgeText ? `<span class="multi-check-badge">${badgeText}</span>` : "";
-      html += `<div class="multi-check-option" onclick="toggleMultiCheckOption(this, event)" onmousedown="event.stopPropagation()">
+      parts.push(`<div class="multi-check-option" onclick="toggleMultiCheckOption(this, event)" onmousedown="event.stopPropagation()">
         <input type="checkbox" value="${value}" onchange="${triggerFunction}" tabindex="-1"${type.inverted ? " checked" : ""}>
         <span class="multi-check-tile" title="${title}">${imageHtml}${badgeHtml}</span>
-      </div>`;
+      </div>`);
     }
-    html += `</div>`;
-    return html;
+    parts.push(`</div>`);
+    return parts.join("");
   }
 }
 
@@ -290,13 +310,43 @@ function buildInput(id, type) {
     }
 ]
 */
+// Sections with a matching docs page get a Guide button in their heading.
+const SECTION_GUIDES = {
+  "Gather Field": "using-the-macro/gathering-and-converting",
+  "Regular Mobs 🐞": "using-the-macro/mobs-and-bosses",
+  "Stinger Hunt 🌙": "using-the-macro/mobs-and-bosses",
+  "Field Boosters": "using-the-macro/boosts-and-hotbar",
+  "Account Role": "using-the-macro/multiple-accounts",
+  "Regular ⏳": "using-the-macro/collect",
+  "Blender": "using-the-macro/blender-craft-queue",
+  "Quest Scheduling": "using-the-macro/quests",
+  "Converting": "using-the-macro/gathering-and-converting",
+  "AI Models": "using-the-macro/ai-gathering",
+  "Joining": "troubleshooting/rejoining",
+  "Updates": "using-the-macro/updates",
+  "Export Debug": "troubleshooting/getting-support",
+  "Setup": "discord-setup/discord-bot-setup",
+  "Hourly / Session Reports": "discord-setup/reports-and-pings",
+  "Stream": "discord-setup/stream-setup",
+};
+
+// The label is drawn by CSS so settings search does not read it as part of the heading.
+function docsButton(page) {
+  return `<button type="button" class="docs-link" data-docs="${page}" aria-label="Open the guide" title="Open the guide"></button>`;
+}
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("[data-docs]");
+  if (link) eel.openDocs(link.dataset.docs)();
+});
+
 function buildStandardContainer(parentElement, title, desc, settings) {
-  let out = `
+  const parts = [`
         <div class = "poppins-medium standard-container" style="display: block; justify-items: unset; padding-top: 1rem;">
-            <h2 id="${title.toLowerCase().replaceAll(" ", "-")}">${title}</h2>
+            <h2 id="${title.toLowerCase().replaceAll(" ", "-")}">${title}${SECTION_GUIDES[title] ? docsButton(SECTION_GUIDES[title]) : ""}</h2>
             <p style = "font-weight:500; font-size:1rem;">${desc}</p>
             <div class="seperator"></div>
-    `;
+    `];
   //adjust padding right on the form based on the input type
   const inputPadding = {
     checkbox: "10%",
@@ -311,11 +361,11 @@ function buildStandardContainer(parentElement, title, desc, settings) {
   //add each setting
   settings.forEach((e, i) => {
     if (e.type && e.type.name === "separator") {
-      out += `
+      parts.push(`
         <div class="seperator" style="margin-top: 1.5rem;"></div>
         <p style="font-weight:600; font-size:1rem; margin: 1rem 0 0.5rem;">${e.title}</p>
         ${e.desc ? `<p style="font-size:0.9rem; opacity:0.8; margin:0;">${e.desc}</p>` : ""}
-      `;
+      `);
       return;
     }
 
@@ -329,7 +379,7 @@ function buildStandardContainer(parentElement, title, desc, settings) {
     const formPaddingRight = isMultiCheck ? '0' : inputPadding[e.type.name];
     const leftWidth = isMultiCheck ? '100%' : '70%';
     const elementTag = isMultiCheck ? "div" : "form";
-    out += `
+    parts.push(`
       <${elementTag} style="display: flex; flex-direction:${formDirection}; align-items:${alignItems}; justify-content: space-between; padding-right: ${formPaddingRight
       }; ${i ? "margin-top:1rem" : ""};" ${elementTag === "form" ? 'onsubmit="return false"' : ""}>
         <div style="width: ${leftWidth}; ${leftDivStyle}">
@@ -338,9 +388,9 @@ function buildStandardContainer(parentElement, title, desc, settings) {
         </div>
         ${buildInput(e.id, e.type)}
       </${elementTag}>
-      `;
+      `);
   });
 
-  out += "</div>";
-  parentElement.innerHTML += out;
+  parts.push("</div>");
+  parentElement.insertAdjacentHTML("beforeend", parts.join(""));
 }

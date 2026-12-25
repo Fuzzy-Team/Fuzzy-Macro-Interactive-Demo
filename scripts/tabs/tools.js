@@ -1,3 +1,17 @@
+async function runToolCall(methodName, messageId, refreshFn, errorLabel, args = []) {
+  if (!window.eel || typeof eel[methodName] !== "function") return;
+  try {
+    const result = await eel[methodName](...args)();
+    const message = document.getElementById(messageId);
+    if (message && result && result.message) {
+      message.textContent = result.message;
+    }
+    await refreshFn();
+  } catch (error) {
+    console.error(errorLabel, error);
+  }
+}
+
 let autoClickerTimer = null;
 let toolSessionSynced = false;
 const TOOL_SESSION_ID = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -372,7 +386,7 @@ function initializeTicketPriceCalculator() {
 }
 
 function getAutoClickerInterval() {
-  const input = document.getElementById("autoclicker_interval_ms");
+  const input = document.getElementById("autoclicker-interval-ms");
   if (!input) return AUTOCLICKER_DEFAULT_INTERVAL;
 
   let interval = parseInt(input.value, 10);
@@ -384,7 +398,7 @@ function getAutoClickerInterval() {
 }
 
 function getAutoClickerStartDelay() {
-  const input = document.getElementById("autoclicker_start_delay_seconds");
+  const input = document.getElementById("autoclicker-start-delay-seconds");
   if (!input) return AUTOCLICKER_DEFAULT_START_DELAY;
 
   let delay = parseInt(input.value, 10);
@@ -424,16 +438,6 @@ async function refreshToolStopHotkey() {
       ssaRollerStopHotkey.textContent = stopKey;
     }
 
-    const mutationRollingStopHotkey = document.getElementById("mutation-rolling-stop-hotkey");
-    if (mutationRollingStopHotkey) {
-      mutationRollingStopHotkey.textContent = stopKey;
-    }
-
-    const mutationRollingStartHotkey = document.getElementById("mutation-rolling-start-hotkey");
-    if (mutationRollingStartHotkey) {
-      mutationRollingStartHotkey.textContent = settings.mutation_rolling_start_keybind || "Not set";
-    }
-
     const autoGiftedBasicBeeStartHotkey = document.getElementById("auto-gifted-basic-bee-start-hotkey");
     if (autoGiftedBasicBeeStartHotkey) {
       autoGiftedBasicBeeStartHotkey.textContent = autoGiftedBasicBeeStartKey;
@@ -459,11 +463,35 @@ async function refreshToolStopHotkey() {
 }
 
 function onAutoClickerIntervalChange() {
-  getAutoClickerInterval();
+  saveToolInput("autoclicker-interval-ms", getAutoClickerInterval());
 }
 
 function onAutoClickerStartDelayChange() {
-  getAutoClickerStartDelay();
+  saveToolInput("autoclicker-start-delay-seconds", getAutoClickerStartDelay());
+}
+
+// The Auto Clicker and Auto Gifted Basic Bee inputs saved with the profile. An id with _ for - is the setting's name.
+// The ids differ from the names so loadInputs, which also runs on late replies, leaves these to fillToolInputs.
+const TOOL_INPUTS = "#autoclicker-interval-ms, #autoclicker-start-delay-seconds, #auto-gifted-basic-bee-delay, [id^='auto-gifted-basic-bee-pause-']";
+const toolInputSetting = (id) => id.replace(/-/g, "_");
+const editedToolInputs = new Set(); // changed since the last settings read began, so its reply is out of date for them
+let toolSettingsRead = 0;
+
+document.addEventListener("input", (event) => {
+  if (event.target.matches(TOOL_INPUTS)) editedToolInputs.add(event.target.id);
+});
+
+function saveToolInput(id, value) {
+  editedToolInputs.add(id);
+  eel.saveProfileSetting(toolInputSetting(id), value)().catch((error) => console.error(`Failed to save ${id}:`, error));
+}
+
+function fillToolInputs(settings) {
+  document.querySelectorAll(TOOL_INPUTS).forEach((input) => {
+    if (editedToolInputs.has(input.id)) return;
+    const value = settings[toolInputSetting(input.id)];
+    if (value !== undefined) input[input.type === "checkbox" ? "checked" : "value"] = value;
+  });
 }
 
 function renderAutoClickerStatus(status) {
@@ -521,10 +549,6 @@ async function syncToolSessionState() {
       renderSsaRollerStatus(result.status.ssa_roller);
     }
 
-    if (result?.status?.mutation_rolling) {
-      renderMutationRollingStatus(result.status.mutation_rolling);
-    }
-
     if (result?.status?.hotbar_buff) {
       renderHotbarBuffStatus(result.status.hotbar_buff);
     }
@@ -576,11 +600,11 @@ async function stopAutoClicker() {
 }
 
 function initializeAutoClickerTool() {
-  const intervalInput = document.getElementById("autoclicker_interval_ms");
+  const intervalInput = document.getElementById("autoclicker-interval-ms");
   if (intervalInput && !intervalInput.value) {
     intervalInput.value = AUTOCLICKER_DEFAULT_INTERVAL;
   }
-  const startDelayInput = document.getElementById("autoclicker_start_delay_seconds");
+  const startDelayInput = document.getElementById("autoclicker-start-delay-seconds");
   if (startDelayInput && !startDelayInput.value) {
     startDelayInput.value = AUTOCLICKER_DEFAULT_START_DELAY;
   }
@@ -660,41 +684,28 @@ async function refreshAutoGiftedBasicBeeStatus() {
 
 async function startAutoGiftedBasicBeeTool() {
   if (!window.eel || typeof eel.startAutoGiftedBasicBeeTool !== "function") return;
-  const delay = getAutoGiftedBasicBeeDelay();
-  const pauseSettings = getAutoGiftedBasicBeePauseSettings();
-
-  try {
-    const result = await eel.startAutoGiftedBasicBeeTool(delay, pauseSettings)();
-    const message = document.getElementById("auto-gifted-basic-bee-message");
-    if (message && result && result.message) {
-      message.textContent = result.message;
-    }
-    await refreshAutoGiftedBasicBeeStatus();
-  } catch (error) {
-    console.error("Failed to start Auto Gifted Basic Bee tool:", error);
-  }
+  await runToolCall(
+    "startAutoGiftedBasicBeeTool",
+    "auto-gifted-basic-bee-message",
+    refreshAutoGiftedBasicBeeStatus,
+    "Failed to start Auto Gifted Basic Bee tool:",
+    [getAutoGiftedBasicBeeDelay(), getAutoGiftedBasicBeePauseSettings()],
+  );
 }
 
 async function stopAutoGiftedBasicBeeTool() {
-  if (!window.eel || typeof eel.stopAutoGiftedBasicBeeTool !== "function") return;
-
-  try {
-    const result = await eel.stopAutoGiftedBasicBeeTool()();
-    const message = document.getElementById("auto-gifted-basic-bee-message");
-    if (message && result && result.message) {
-      message.textContent = result.message;
-    }
-    await refreshAutoGiftedBasicBeeStatus();
-  } catch (error) {
-    console.error("Failed to stop Auto Gifted Basic Bee tool:", error);
-  }
+  await runToolCall("stopAutoGiftedBasicBeeTool", "auto-gifted-basic-bee-message", refreshAutoGiftedBasicBeeStatus, "Failed to stop Auto Gifted Basic Bee tool:");
 }
 
 function initializeAutoGiftedBasicBeeTool() {
   const delayInput = document.getElementById("auto-gifted-basic-bee-delay");
-  if (delayInput && !delayInput.value) {
-    delayInput.value = AUTO_GIFTED_BASIC_BEE_DEFAULT_DELAY;
+  if (delayInput) {
+    if (!delayInput.value) delayInput.value = AUTO_GIFTED_BASIC_BEE_DEFAULT_DELAY;
+    delayInput.addEventListener("change", () => saveToolInput(delayInput.id, getAutoGiftedBasicBeeDelay()));
   }
+  document.querySelectorAll("[id^='auto-gifted-basic-bee-pause-']").forEach((box) => {
+    box.addEventListener("change", () => saveToolInput(box.id, box.checked));
+  });
 
   refreshAutoGiftedBasicBeeStatus();
 }
@@ -748,9 +759,14 @@ async function restoreSsaRollerSettings() {
   const mainSelect = document.getElementById("ssa-main-passive");
   if (!mainSelect || !mainSelect.options.length) return;
 
+  const read = ++toolSettingsRead;
+  editedToolInputs.clear();
   let saved = {};
   try {
-    saved = (await loadAllSettings()).ssa_roller_settings || {};
+    const settings = await loadAllSettings();
+    if (read !== toolSettingsRead) return; // a newer read has begun, maybe for another profile
+    fillToolInputs(settings);
+    saved = settings.ssa_roller_settings || {};
   } catch (error) {
     // Keep the current form when settings cannot be read; clearing it would turn
     // a temporary RPC failure into data loss on the next edit.
@@ -900,159 +916,6 @@ function initializeSsaRollerTool() {
   refreshSsaRollerStatus();
 }
 
-// name: [can be flat, can be percent]
-const MUTATION_ROLLING_TYPES = {
-  "Ability Rate": [false, true],
-  "Gather Amount": [true, true],
-  "Convert Amount": [true, true],
-  "Instant Conversion": [false, true],
-  "Critical Chance": [false, true],
-  Attack: [true, true],
-  Energy: [false, true],
-  Movespeed: [true, false],
-};
-const MUTATION_ROLLING_DEFAULT_ROLLS = 100;
-
-function getMutationRollingConfig() {
-  return {
-    mutations: Array.from(document.querySelectorAll("#mutation-rolling-rows > div"))
-      .filter((row) => row.querySelector("input[type=checkbox]").checked)
-      .map((row) => ({
-        name: row.dataset.name,
-        min: parseFloat(row.querySelector("input[type=number]").value) || 0,
-        percent: row.querySelector("select").value === "percent",
-      })),
-    rolls: mutationRollingInteger("mutation-rolling-rolls"),
-    neon: document.getElementById("mutation-rolling-neon").checked,
-    neon_limit: mutationRollingInteger("mutation-rolling-neon-limit"),
-  };
-}
-
-// Number, not parseInt, so "1e3" is 1000 and not 1. Anything that isn't a whole number is 0, which the backend rejects.
-function mutationRollingInteger(id) {
-  const value = Number(document.getElementById(id).value);
-  return Number.isInteger(value) ? value : 0;
-}
-
-// The tool page runs in an incognito browser, so the form is saved in the profile settings.
-// A hotkey start has no form and uses the saved copy.
-function saveMutationRollingSettings() {
-  if (!window.eel || typeof eel.saveProfileSetting !== "function") return;
-  eel.saveProfileSetting("mutation_rolling_settings", getMutationRollingConfig())().catch((error) => {
-    console.error("Failed to save Mutation Rolling settings:", error);
-  });
-}
-
-let mutationRollingEdited = false;
-
-async function restoreMutationRollingSettings() {
-  if (!document.querySelector("#mutation-rolling-rows > div")) return;
-
-  mutationRollingEdited = false;
-  let saved = {};
-  try {
-    saved = (await loadAllSettings()).mutation_rolling_settings || {};
-  } catch (error) {
-    // Keep the current form; clearing it would turn a temporary failure into data loss.
-    console.error("Failed to load Mutation Rolling settings:", error);
-    return;
-  }
-  // An edit made while the settings were loading is newer than what was loaded.
-  if (mutationRollingEdited) return;
-
-  // Reset first: the next profile may have no saved config, and stale values would be saved into it.
-  document.querySelectorAll("#mutation-rolling-rows > div").forEach((row) => {
-    const rule = (saved.mutations || []).find((entry) => entry.name === row.dataset.name);
-    const [flat, percent] = MUTATION_ROLLING_TYPES[row.dataset.name];
-    row.querySelector("input[type=checkbox]").checked = !!rule;
-    row.querySelector("input[type=number]").value = rule && rule.min > 0 ? rule.min : "";
-    row.querySelector("select").value = (rule && !rule.percent && flat) || !percent ? "flat" : "percent";
-  });
-  document.getElementById("mutation-rolling-rolls").value = saved.rolls || MUTATION_ROLLING_DEFAULT_ROLLS;
-  document.getElementById("mutation-rolling-neon").checked = !!saved.neon;
-  document.getElementById("mutation-rolling-neon-limit").value = saved.neon_limit || 1;
-}
-
-function renderMutationRollingStatus(status) {
-  if (!status) return;
-  const set = (id, text) => {
-    const element = document.getElementById(id);
-    if (element) element.textContent = text;
-  };
-  set("mutation-rolling-state", status.state || "idle");
-  set(
-    "mutation-rolling-slot",
-    status.bee_slot_x != null && status.bee_slot_y != null ? `${status.bee_slot_x}, ${status.bee_slot_y}` : "Not captured"
-  );
-  set("mutation-rolling-count", status.rolls ?? 0);
-  set("mutation-rolling-neonberries", status.neonberries ?? 0);
-  set("mutation-rolling-mutation", status.mutation || "None");
-  set("mutation-rolling-message", status.message || "Ready");
-  set("mutation-rolling-last-text", status.last_detected_text || "None");
-
-  const startButton = document.getElementById("mutation-rolling-start");
-  const stopButton = document.getElementById("mutation-rolling-stop");
-  if (startButton) startButton.style.display = status.running ? "none" : "";
-  if (stopButton) stopButton.style.display = status.running ? "" : "none";
-}
-
-async function refreshMutationRollingStatus() {
-  if (!window.eel || typeof eel.getMutationRollingStatus !== "function") return;
-  try {
-    renderMutationRollingStatus(await eel.getMutationRollingStatus()());
-  } catch (error) {
-    console.error("Failed to refresh Mutation Rolling status:", error);
-  }
-}
-
-async function startMutationRollingTool() {
-  if (!window.eel || typeof eel.startMutationRollingTool !== "function") return;
-  try {
-    const result = await eel.startMutationRollingTool(getMutationRollingConfig())();
-    const message = document.getElementById("mutation-rolling-message");
-    if (message && result && result.message) message.textContent = result.message;
-    if (result?.ok) await refreshMutationRollingStatus();
-  } catch (error) {
-    console.error("Failed to start Mutation Rolling tool:", error);
-  }
-}
-
-async function stopMutationRollingTool() {
-  if (!window.eel || typeof eel.stopMutationRollingTool !== "function") return;
-  try {
-    await eel.stopMutationRollingTool()();
-    await refreshMutationRollingStatus();
-  } catch (error) {
-    console.error("Failed to stop Mutation Rolling tool:", error);
-  }
-}
-
-function initializeMutationRollingTool() {
-  const rows = document.getElementById("mutation-rolling-rows");
-  if (!rows || rows.children.length) return;
-
-  // Each mutation only offers the forms it can have, so an impossible minimum can't be entered.
-  rows.innerHTML = Object.entries(MUTATION_ROLLING_TYPES)
-    .map(([name, [flat, percent]]) => {
-      const options = (flat ? `<option value="flat">Flat</option>` : "") + (percent ? `<option value="percent">%</option>` : "");
-      return `
-        <div data-name="${name}" style="display:flex; gap:0.5rem; align-items:center;">
-          <label style="flex:1; display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" />${name}</label>
-          <input class="textbox" type="number" min="0" step="any" placeholder="Min" aria-label="${name} minimum" style="width:6rem;" />
-          <select class="textbox bond-calc-select" aria-label="${name} unit" style="width:5.5rem;">${options}</select>
-        </div>`;
-    })
-    .join("");
-
-  restoreMutationRollingSettings();
-  document.getElementById("tools-mutation-rolling-tab").addEventListener("change", () => {
-    mutationRollingEdited = true;
-    saveMutationRollingSettings();
-  });
-
-  refreshMutationRollingStatus();
-}
-
 function renderHotbarBuffStatus(status) {
   if (!status) return;
 
@@ -1095,33 +958,11 @@ async function refreshHotbarBuffStatus() {
 }
 
 async function startHotbarBuffTool() {
-  if (!window.eel || typeof eel.startHotbarBuffTool !== "function") return;
-
-  try {
-    const result = await eel.startHotbarBuffTool()();
-    const message = document.getElementById("hotbar-buff-message");
-    if (message && result && result.message) {
-      message.textContent = result.message;
-    }
-    await refreshHotbarBuffStatus();
-  } catch (error) {
-    console.error("Failed to start hotbar buff tool:", error);
-  }
+  await runToolCall("startHotbarBuffTool", "hotbar-buff-message", refreshHotbarBuffStatus, "Failed to start hotbar buff tool:");
 }
 
 async function stopHotbarBuffTool() {
-  if (!window.eel || typeof eel.stopHotbarBuffTool !== "function") return;
-
-  try {
-    const result = await eel.stopHotbarBuffTool()();
-    const message = document.getElementById("hotbar-buff-message");
-    if (message && result && result.message) {
-      message.textContent = result.message;
-    }
-    await refreshHotbarBuffStatus();
-  } catch (error) {
-    console.error("Failed to stop hotbar buff tool:", error);
-  }
+  await runToolCall("stopHotbarBuffTool", "hotbar-buff-message", refreshHotbarBuffStatus, "Failed to stop hotbar buff tool:");
 }
 
 async function toggleHotbarBuffPause() {
@@ -1388,33 +1229,119 @@ function switchHotbarBuffToolSlot(slot) {
   panel.classList.add("active");
 }
 
-function renderNightHopStatus(status) {
-  const running = !!status?.running;
-  document.getElementById("night-hop-start").style.display = running ? "none" : "";
-  document.getElementById("night-hop-stop").style.display = running ? "" : "none";
-  const message = document.getElementById("night-hop-message");
-  if (running) message.textContent = "Hopping servers until one is night";
-  else if (message.textContent.startsWith("Hopping")) message.textContent = "Stopped";
+let serverListRequested = false;
+let serverListKey = "";
+
+function serverListOrder() {
+  return document.getElementById("server-list-order").value;
 }
 
-async function refreshNightHopStatus() {
-  if (!window.eel || typeof eel.getNightHopStatus !== "function") return;
+function renderServerList(servers) {
+  const key = JSON.stringify(servers);
+  if (key === serverListKey) return;
+  serverListKey = key;
+  const rows = servers.map((server) => {
+    const row = document.createElement("li");
+    const hives = document.createElement("span");
+    hives.className = "server-hives";
+    hives.setAttribute("aria-hidden", "true");
+    for (let slot = 0; slot < server.maxPlayers; slot++) {
+      const hive = document.createElement("i");
+      if (slot < server.playing) hive.className = "taken";
+      hives.appendChild(hive);
+    }
+    const players = document.createElement("span");
+    players.textContent = `${server.playing} of ${server.maxPlayers} players`;
+    const detail = document.createElement("span");
+    detail.className = "server-detail";
+    const notes = { failed: "Couldn't join", visited: "Visited" };
+    detail.textContent = [notes[server.note], server.ping === null ? "" : `${Math.round(server.ping)} ms`]
+      .filter(Boolean)
+      .join(", ");
+    row.append(hives, players, detail);
+    return row;
+  });
+  document.getElementById("server-list").replaceChildren(...rows);
+}
+
+function renderServerHopState(state) {
+  const busy = state.hopping || state.macroRunning;
+  document.getElementById("server-hop-warning").style.display = state.macroRunning ? "" : "none";
+  for (const id of ["server-hop-emptiest", "server-hop-fullest", "server-hop-night"]) {
+    const button = document.getElementById(id);
+    button.style.display = state.hopping ? "none" : "";
+    button.disabled = busy;
+  }
+  document.getElementById("server-hop-stop").style.display = state.hopping ? "" : "none";
+  const message = document.getElementById("server-hop-message");
+  if (state.paused) message.textContent = "Paused. Resume to keep hopping.";
+  else if (state.hopping) message.textContent = state.progress || "Starting";
+  else if (state.progress) message.textContent = state.progress;
+  else if (message.dataset.hopping === "true") message.textContent = "Stopped";
+  message.dataset.hopping = String(state.hopping);
+
+  renderServerList(state.servers);
+  document.getElementById("server-list-refresh").disabled = state.loading;
+  document.getElementById("server-list-more").style.display = state.hasMore ? "" : "none";
+  document.getElementById("server-list-more").disabled = state.loading;
+  let status = "";
+  if (state.loading) status = "Loading servers";
+  else if (state.error) status = state.retryIn ? `${state.error}. Try again in ${state.retryIn}s.` : `${state.error}.`;
+  else if (state.age === null) status = "Press Refresh to load servers.";
+  else if (!state.servers.length) status = "No public servers with room were listed. Refresh in a moment.";
+  else status = `${state.servers.length} servers, updated ${state.age}s ago`;
+  document.getElementById("server-list-status").textContent = status;
+}
+
+async function refreshServerHopStatus() {
+  if (!window.eel || typeof eel.getServerHopState !== "function") return;
+  const keep = document.getElementById("server_hop_keep_hopping").checked;
+  document.getElementById("server-hop-keep-options").style.display = keep ? "" : "none";
   try {
-    renderNightHopStatus(await eel.getNightHopStatus()());
+    const order = serverListOrder();
+    const state = serverListRequested
+      ? await eel.getServerHopState(order)()
+      : await eel.refreshServerList(order)();
+    serverListRequested = true;
+    if (order === serverListOrder()) renderServerHopState(state);
   } catch (error) {
-    console.error("Failed to read Night Hop status:", error);
+    console.error("Failed to read Server Hop status:", error);
   }
 }
 
-async function startNightHopTool() {
-  const result = await eel.startNightHopTool()();
-  if (!result.ok) document.getElementById("night-hop-message").textContent = result.message;
-  await refreshNightHopStatus();
+async function refreshServerListTool(more = false) {
+  renderServerHopState(await eel.refreshServerList(serverListOrder(), more)());
 }
 
-async function stopNightHopTool() {
+function onServerListOrderChange() {
+  refreshServerListTool();
+}
+
+async function saveServerHopOption(element) {
+  if (element.id === "server_hop_limit") {
+    element.value = Math.min(100, Math.max(1, parseInt(element.value, 10) || 10));
+  }
+  const value = element.type === "checkbox" ? element.checked : Number(element.value);
+  await eel.saveGeneralSetting(element.id, value)();
+  await refreshServerHopStatus();
+}
+
+async function startServerHopTool(order) {
+  await showHopStart(await eel.startServerHopTool(order)());
+}
+
+async function startNightHopTool() {
+  await showHopStart(await eel.startNightHopTool()());
+}
+
+async function showHopStart(result) {
+  await refreshServerHopStatus();
+  if (!result.ok) document.getElementById("server-hop-message").textContent = result.message;
+}
+
+async function stopServerHopTool() {
   await eel.stop()();
-  await refreshNightHopStatus();
+  await refreshServerHopStatus();
 }
 
 function switchToolsTab(target) {
@@ -1427,9 +1354,8 @@ const TOOL_STATUS_POLLERS = [
   ["tools-hotbar-buff-tab", refreshHotbarBuffStatus],
   ["tools-alarms-tab", refreshAlarmStatus],
   ["tools-auto-gifted-basic-bee-tab", refreshAutoGiftedBasicBeeStatus],
-  ["tools-night-hop-tab", refreshNightHopStatus],
+  ["tools-server-hop-tab", refreshServerHopStatus],
   ["tools-ssa-roller-tab", refreshSsaRollerStatus],
-  ["tools-mutation-rolling-tab", refreshMutationRollingStatus],
 ];
 const toolStatusTimers = {};
 
@@ -1455,7 +1381,6 @@ async function loadTools() {
   initializeTicketPriceCalculator();
   initializeAutoGiftedBasicBeeTool();
   initializeSsaRollerTool();
-  initializeMutationRollingTool();
   initializeHotbarBuffTool();
   initializeAlarms();
 
