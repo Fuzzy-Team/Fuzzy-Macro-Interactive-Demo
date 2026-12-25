@@ -40,7 +40,8 @@ If a release adds a call that `eel-fallback.js` doesn't have, the workflow fails
 To sync by hand:
 
 ```bash
+pip install opencv-python-headless playwright
 python3 demo/sync.py /path/to/Fuzzy-Macro
-pip install playwright && playwright install --only-shell chromium
+playwright install --only-shell chromium
 python3 demo/check.py
 ```

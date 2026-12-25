@@ -39,6 +39,7 @@ jobs:
       - name: Rebuild the demo
         id: build
         run: |
+          pip install opencv-python-headless==4.12.0.88  # the macro's data modules import it
           python demo/sync.py .macro
           rm -rf .macro
           git add -A
