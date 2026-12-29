@@ -5,6 +5,56 @@ Collect Tab
 */
 
 
+// Memory Match reward lists: every list is in the popup, and only the one being chosen is shown
+let rewardOpener = null
+
+function openRewardList() {
+    return document.querySelector("#memory-match-reward-modal .multi-checklist:not([hidden])")
+}
+
+function openRewardPicker(id, opener) {
+    const { title, desc } = memoryMatchRewardLists.find((list) => list.id === id)
+    const modal = document.getElementById("memory-match-reward-modal")
+    modal.querySelectorAll(".multi-checklist").forEach((list) => (list.hidden = list.id !== id))
+    document.getElementById("memory-match-reward-title").textContent = title
+    document.getElementById("memory-match-reward-desc").textContent = desc
+    // a board's list starts with every reward allowed, so there the useful reset is turning them all on
+    document.getElementById("reset-memory-match-rewards").textContent = openRewardList().dataset.inverted ? "Allow All" : "Clear"
+    const search = document.getElementById("memory-match-reward-search")
+    search.value = ""
+    refreshRewardPicker()
+    modal.style.display = "flex"
+    openRewardList().scrollTop = 0
+    rewardOpener = opener
+    search.focus()
+}
+
+function closeRewardPicker() {
+    document.getElementById("memory-match-reward-modal").style.display = "none"
+    rewardOpener?.focus()
+}
+
+function refreshRewardPicker() {
+    const list = openRewardList()
+    if (!list) return
+    const words = document.getElementById("memory-match-reward-search").value.toLowerCase().split(/\s+/).filter(Boolean)
+    const options = Array.from(list.children)
+    options.forEach((option) => {
+        const name = option.querySelector(".multi-check-label").textContent.toLowerCase()
+        option.hidden = !words.every((word) => name.includes(word))
+    })
+    const chosen = list.querySelectorAll("input:checked").length
+    document.getElementById("memory-match-reward-count").textContent = `${chosen} of ${options.length} ${list.dataset.inverted ? "allowed" : "chosen"}`
+    document.getElementById("memory-match-reward-none").hidden = options.some((option) => !option.hidden)
+}
+
+async function resetRewards() {
+    const list = openRewardList()
+    list.querySelectorAll("input").forEach((input) => (input.checked = !!list.dataset.inverted))
+    await saveSetting(list, "profile")
+    refreshRewardPicker()
+}
+
 function clearBlenderData(ele){
     flashButton(ele, () => eel.clearBlender())
 }
@@ -88,70 +138,13 @@ function commitBlenderOrder(save){
     if (save) saveBlenderSlots(rows, rows.length, order)
 }
 
-function switchCollectTab(target){
-    setActiveSubtab("activeCollectSubtab", target.id)
-    Array.from(document.getElementsByClassName("collect-tab-item")).forEach(x => {
-        x.classList.remove("active")
-        document.getElementById(`${x.id}-tab`).style.display = "none"
-    })
-
-    target.classList.add("active")
-    const tab = document.getElementById(`${target.id}-tab`)
-    tab.style.display = "block"
-    tab.scrollTo(0, 0)
-}
-
-// sprout drops that aren't ability tokens, most wanted first
-const sproutLootTokens = [
-    "Festive Blessing Token",
-    "Beesmas Cheer Token",
-    "Treat",
-    "Sunflower Seed",
-    "Pineapple",
-    "Strawberry",
-    "Blueberry",
-    "Jelly Bean",
-    "Snowflake",
-    "Coconut",
-    "Honey Token",
-]
-
-const sproutAIFieldTokens = {
-    sunflower: ["Sunflower Seed"],
-    pineapple: ["Pineapple"],
-    strawberry: ["Strawberry"],
-    coconut: ["Coconut"],
-    "blue flower": ["Blueberry"],
-    bamboo: ["Blueberry"],
-    "pine tree": ["Blueberry"],
-    stump: ["Blueberry"],
-    mushroom: ["Strawberry"],
-    rose: ["Strawberry"],
-    pepper: ["Strawberry"],
-}
-
 function parseSproutAITokenList(value) {
     if (!value) return []
     return value.split(",").map((token) => token.trim()).filter(Boolean)
 }
 
-function isHiddenSproutAIToken(token) {
-    return NOT_TOKENS.includes(token)
-}
-
-function getAllSproutAITokenNames() {
-    if (typeof fuzzyAITokenNames !== "undefined" && Array.isArray(fuzzyAITokenNames)) {
-        return fuzzyAITokenNames
-    }
-    return [...sproutLootTokens, "Token Link"]
-}
-
-function getSproutAITokenNames() {
-    return getAllSproutAITokenNames().filter((token) => !isHiddenSproutAIToken(token))
-}
-
 function getSproutAITokenState() {
-    const tokenNames = getSproutAITokenNames()
+    const tokenNames = fuzzyAITokenNames.filter((token) => !NOT_TOKENS.includes(token))
     const preferred = parseSproutAITokenList(document.getElementById("sprouts_preferred_tokens")?.value || "")
     const ignored = new Set(parseSproutAITokenList(document.getElementById("sprouts_ignored_tokens")?.value || ""))
     const ordered = []
@@ -201,11 +194,6 @@ function getDragAfterRowElement(container, y, rowSelector) {
     }, { offset: Number.NEGATIVE_INFINITY, element: null }).element
 }
 
-function getSelectedSproutField() {
-    const fieldDropdown = document.getElementById("sprouts_field")
-    return fieldDropdown ? getDropdownValue(fieldDropdown) : "sunflower"
-}
-
 async function applySproutAITokenPreset(presetName) {
     const list = document.getElementById("sprout-ai-token-list")
     if (!list) return
@@ -213,16 +201,17 @@ async function applySproutAITokenPreset(presetName) {
     sproutAITokenPresetPending = true
     setSproutAITokenBusy(true)
     try {
-        const allTokenNames = getAllSproutAITokenNames()
-        const tokenNames = allTokenNames.filter((token) => !isHiddenSproutAIToken(token))
+        const allTokenNames = fuzzyAITokenNames
+        const tokenNames = allTokenNames.filter((token) => !NOT_TOKENS.includes(token))
         const color = list.dataset.hive || "all"
         let preferred = []
         // duped tokens stay listed but start off
         let singles = tokenNames.filter((token) => !token.startsWith("Duped "))
         if (presetName === "loot" || presetName === "all") {
             // the field's own drop leads, since its sprouts spawn the most of it
-            const field = getSelectedSproutField()
-            preferred = [...(sproutAIFieldTokens[field] || []), ...sproutLootTokens]
+            const fieldDropdown = document.getElementById("sprouts_field")
+            const field = fieldDropdown ? getDropdownValue(fieldDropdown) : "sunflower"
+            preferred = lootTokens(field)
             if (presetName === "all") {
                 const [ranking, tokenHives] = await Promise.all([
                     eel.loadFuzzyAITokenRanking(field, color)(),
@@ -238,7 +227,7 @@ async function applySproutAITokenPreset(presetName) {
             preferred = preferred.filter((token) => singles.includes(token))
         }
         preferred = preferred.filter((token, index, arr) => arr.indexOf(token) === index)
-        const ignored = allTokenNames.filter((token) => isHiddenSproutAIToken(token) || !preferred.includes(token))
+        const ignored = allTokenNames.filter((token) => NOT_TOKENS.includes(token) || !preferred.includes(token))
         document.getElementById("sprouts_preferred_tokens").value = preferred.join(",")
         document.getElementById("sprouts_ignored_tokens").value = ignored.join(",")
         await renderSproutAITokenList(color, () => seq !== sproutAITokenSeq)
@@ -258,7 +247,7 @@ async function saveSproutAITokenPopup() {
     const list = document.getElementById("sprout-ai-token-list")
     if (!list || !sproutAITokenOwner?.ready || sproutAITokenPresetPending) return
     const preferred = []
-    const ignored = getAllSproutAITokenNames().filter(isHiddenSproutAIToken)
+    const ignored = fuzzyAITokenNames.filter((token) => NOT_TOKENS.includes(token))
     const tokens = readTokenRows(list)
     const snapshot = JSON.stringify(tokens)
     tokens.forEach((token) => {
@@ -337,12 +326,36 @@ async function loadCollect(){
     const settings = await loadAllSettings()
     setBlenderSlots(settings.blender_slots)
     loadInputs(settings)
-    switchCollectTab(document.getElementById(getActiveSubtab("activeCollectSubtab", "collect-dispensers")))
+    openSplitPage("collect", document.getElementById(getActiveSubtab("activeCollectSubtab", "collect-dispensers")))
 }
 
 $("#collect-placeholder")
-.load("../htmlImports/tabs/collect.html", loadCollect)
- .on("click", ".collect-tab-item", (event) => switchCollectTab(event.currentTarget))
+.load("../htmlImports/tabs/collect.html", () => {
+    document.querySelectorAll("#collect-placeholder .split-settings").forEach(watchSections)
+    // the cards' change events don't bubble
+    document.getElementById("memory-match-reward-modal").addEventListener("change", refreshRewardPicker, true)
+    return loadCollect()
+ })
+ .on("click", ".collect-tab-item", (event) => openSplitPage("collect", event.currentTarget))
+ .on("change", "input[role=switch]", refreshTaskCards)
+ .on("input", "#memory-match-reward-search", refreshRewardPicker)
+ .on("click", "#reset-memory-match-rewards", resetRewards)
+ .on("click", "#close-memory-match-rewards", closeRewardPicker)
+ .on("keydown", "#memory-match-reward-modal", (event) => {
+    if (event.key === "Escape") {
+        event.preventDefault()
+        closeRewardPicker()
+    } else if (event.key === " " && event.target.matches(".multi-check-option input")) {
+        toggleMultiCheckOption(event.target.parentElement, event)
+    } else if (event.key === "Tab") {
+        // stay inside the popup
+        const items = Array.from(event.currentTarget.querySelectorAll("input, button")).filter((item) => item.offsetParent)
+        const next = items.indexOf(document.activeElement) + (event.shiftKey ? -1 : 1)
+        if (next >= 0 && next < items.length) return
+        event.preventDefault()
+        items[next < 0 ? items.length - 1 : 0].focus()
+    }
+ })
  .on("click", "#cancel-sprout-ai-tokens-button", closeSproutAITokenPopup)
  .on("click", "#save-sprout-ai-tokens-button", saveSproutAITokenPopup)
  .on("click", ".sprout-ai-token-preset", (event) => {

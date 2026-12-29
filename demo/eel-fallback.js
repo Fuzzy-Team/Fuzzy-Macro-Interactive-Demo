@@ -167,6 +167,20 @@
     return profile.fields_settings[index] || {};
   }
 
+  // Moves a gather-list entry, or removes it when there is nowhere to move it to.
+  function rearrangeGatherEntries(index, to) {
+    const state = loadState();
+    const profile = getCurrentProfile(state);
+    gatherSlot(profile, index);
+    for (const key of ["fields", "fields_enabled", "fields_settings", "fields_remembered"]) {
+      if (!Array.isArray(profile[key])) continue;
+      const [entry] = profile[key].splice(index, 1);
+      if (to !== undefined) profile[key].splice(to, 0, entry);
+    }
+    saveState(state);
+    return profile.fields.length;
+  }
+
   function tokenRankingDefaults(color) {
     return deepClone(DATA.tokenPresets[color] || DATA.tokenRanking);
   }
@@ -710,6 +724,30 @@
       saveState(state);
       return true;
     }),
+
+    // The demo has no pine tree profile store, so a new entry copies the field's settings.
+    addGatherEntry: method(() => {
+      const state = loadState();
+      const profile = getCurrentProfile(state);
+      const count = profile.fields.length;
+      if (count) gatherSlot(profile, count - 1);
+      profile.fields.push("pine tree");
+      profile.fields_enabled = [...Array.from({ length: count }, (_, i) => !!(profile.fields_enabled || [])[i]), false];
+      profile.fields_settings = [...(profile.fields_settings || []).slice(0, count), defaultFieldSettings("pine tree")];
+      saveState(state);
+      return count + 1;
+    }),
+    moveGatherEntry: method((index, field, to) => rearrangeGatherEntries(index, to)),
+    removeGatherEntry: method((index) => rearrangeGatherEntries(index)),
+
+    // Nothing runs in the demo, so there are no totals, comparisons or cooldowns to show.
+    getSessionSummary: method(() => ({})),
+    getPatternResults: method(() => []),
+    clearPatternResults: method(() => true),
+    getDropCooldowns: method(() => deepClone(DATA.dropCooldowns)),
+    setDropCooldowns: method(() => true),
+    getBeesmasOn: method(() => DATA.beesmasOn),
+    exportLogs: method(() => (loadState().recentLogs || []).map((log) => Object.values(log).join(" ")).join("\n")),
 
     getPlanterDropPlanters: method(() => deepClone(DATA.planterDropPlanters)),
     getPlanterDrops: method(() => deepClone(DATA.planterDrops)),

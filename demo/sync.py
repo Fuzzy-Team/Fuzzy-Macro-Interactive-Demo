@@ -28,22 +28,15 @@ SERVED = [
 # the update button resets the demo. Each text must appear exactly this many times
 REPLACE = {
     "index.html": [
-        ('onclick="startUpdate()">Check for Updates<', 'onclick="startUpdate()">Reset demo<', 1),
+        ('title="Check for Updates" aria-label="Check for Updates" onclick="startUpdate()"',
+         'title="Reset demo" aria-label="Reset demo" onclick="startUpdate()"', 1),
         ('<script type="text/javascript" src="/eel.js"></script>',
          '<script src="./demo/macro-data.js"></script>\n  <script src="./demo/eel-fallback.js"></script>', 1),
     ],
     "scripts/script.js": [
-        ('"Check for Updates"', '"Reset demo"', 1),
+        ('"Updating" : "Check for Updates"', '"Resetting" : "Reset demo"', 1),
         ('message || "Updating"', 'message || "Resetting"', 1),
-        ('innerText = "Updating"', 'innerText = "Resetting"', 1),
-        ('["Update", "Updating"]', '["Reset demo", "Resetting"]', 1),
         ('"Starting update"', '"Resetting demo"', 1),
-    ],
-    "htmlImports/tabs/config.html": [
-        ('title: "Update Fuzzy Macro"', 'title: "Reset Demo"', 1),
-        ('"Download and install the latest version from your update channel."',
-         '"Put every setting in the demo back to its default."', 1),
-        ('text: "Check for Updates"', 'text: "Reset demo"', 1),
     ],
 }
 
@@ -100,19 +93,28 @@ def literal(path, name):
     sys.exit(f"Could not find {name} in {path}")
 
 
+def gatherSession(*names):
+    """Names from gather_session.py, run without its imports of the macro's input packages."""
+    tree = ast.parse((MACRO / "src/modules/gather_session.py").read_text(encoding="utf-8"))
+    tree.body = [node for node in tree.body if isinstance(node, ast.Assign)
+                 or isinstance(node, ast.FunctionDef) and node.name in names]
+    from modules.quest_planning import FIELDS
+    module = {"ast": ast, "re": re, "FIELDS": FIELDS}
+    exec(compile(tree, "gather_session.py", "exec"), module)
+    return [module[name] for name in names]
+
+
 def patterns():
-    metadata = literal("src/gui.py", "pattern_metadata")
-    fields = literal("src/modules/gather_session.py", "PATTERN_FIELDS")
+    """The default patterns as gui.getPatterns lists them."""
+    PATTERN_FIELDS, unused_pattern_settings = gatherSession("PATTERN_FIELDS", "unused_pattern_settings")
+    labels = {"fuzzy_ai_gather": "AI Gathering", "blooms_ai": "BloomsAI"}
     result = []
     for path in sorted((MACRO / "settings/defaults/patterns").glob("*.py"), key=lambda path: path.name.lower()):
         name = path.stem
-        about = metadata.get(name, {})
         result.append({
-            "name": name, "label": about.get("label", name), "value": name, "type": "py",
-            "ai_backed": about.get("ai_backed", False),
-            "requires_models": about.get("requires_models", False),
-            "description": about.get("description", ""),
-            "supported_fields": sorted(fields[name.lower()]) if name.lower() in fields else None,
+            "name": name, "label": labels.get(name, name), "value": name, "type": "py",
+            "supported_fields": sorted(PATTERN_FIELDS[name.lower()]) if name.lower() in PATTERN_FIELDS else None,
+            "unused_settings": unused_pattern_settings(path.read_text(encoding="utf-8")),
         })
     return result
 
@@ -123,7 +125,7 @@ def macroData():
     os.chdir(MACRO / "src")  # the macro reads its data files from here
     from modules import quest_planning
     from modules.macro import planter_bonus_loot
-    from modules.macro.game_data import stickerNames
+    from modules.macro.game_data import BEESMAS_ON, stickerNames
     from modules.misc import hive_colors, settings_defaults as defaults
 
     fields = json.loads(json.dumps(defaults.DEFAULT_FIELDS))
@@ -143,6 +145,8 @@ def macroData():
         "tokenPresets": {color: hive_colors.preset_ranking(color) for color in hive_colors.HIVE_COLORS},
         "tokenHiveColors": {"tokens": hive_colors.TOKEN_HIVES, "duped": hive_colors.DUPED_HIVES},
         "stickerNames": stickerNames,
+        "beesmasOn": BEESMAS_ON,
+        "dropCooldowns": planter_bonus_loot.dropCooldowns(),
         "planterDrops": [{"id": drop, "name": value[0]} for drop, value in planter_bonus_loot.DROPS.items()],
         "planterDropPlanters": planter_bonus_loot.dropPlanters(),
     }

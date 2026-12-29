@@ -11,17 +11,23 @@ window.MACRO_DATA = {
   "hive_exclude_slot": [],
   "hidden_patterns": [],
   "show_disabled_patterns": false,
+  "compare_patterns": false,
+  "compare_patterns_mode": "record",
+  "compare_patterns_candidates": [],
   "preferred_hive_slot": 1,
   "hive_claim_method": "detect",
   "disable_tool_at_hive": false,
   "sprinkler_slot": 1,
   "movespeed": 29,
   "sprinkler_type": "saturator",
-  "spread_sprinklers": true,
-  "sprinkler_spacing": 0,
+  "buff_sound": "off",
+  "buff_sound_gummyball": "8x",
+  "buff_sound_tone": "chime",
+  "buff_sound_volume": 50,
   "use_sprinkler_model_for_drift_compensation": true,
   "blooms_ai_model": "Standard",
   "convert_wait": 5,
+  "convert_exact_honey": false,
   "private_server_link": "",
   "hive_hub_private_server": false,
   "fallback_private_server_link_1": "",
@@ -36,6 +42,9 @@ window.MACRO_DATA = {
   "inactive_honey_reset": true,
   "inactive_honey_timeout": 30,
   "full_bag_timeout": 0,
+  "blocked_walk_check": false,
+  "pause_when_unfocused": false,
+  "pause_when_unfocused_limit": 10,
   "cannon_hive_resync_attempts": 0,
   "webhook_link": "",
   "discord_channel_id": "",
@@ -91,12 +100,6 @@ window.MACRO_DATA = {
   "ping_critical_errors": false,
   "ping_disconnects": false,
   "ping_character_deaths": false,
-  "ping_vicious_bee": false,
-  "ping_mondo_buff": false,
-  "ping_ant_challenge": false,
-  "ping_sticker_events": false,
-  "ping_mob_events": false,
-  "ping_conversion_events": false,
   "ping_emergency_balloon": false,
   "emergency_balloon_mins": 60,
   "ping_hourly_reports": false,
@@ -105,17 +108,6 @@ window.MACRO_DATA = {
   "ping_windy_bee": false,
   "ping_gummyball": false,
   "ping_night": false,
-  "ping_macro_status": false,
-  "ping_gathering": false,
-  "ping_live_gather_report": false,
-  "ping_final_reports": false,
-  "ping_planters": false,
-  "ping_collectibles": false,
-  "ping_quests": false,
-  "ping_badges": false,
-  "ping_boosts": false,
-  "ping_crafting": false,
-  "ping_stream": false,
   "stream_resolution": 0.75,
   "enable_stream": false,
   "pin_stream_url": true,
@@ -146,6 +138,7 @@ window.MACRO_DATA = {
   "start_keybind": "F1",
   "stop_keybind": "F3",
   "pause_keybind": "F2",
+  "alt_material_keybind": "",
   "hotbar_buff_start_keybind": "F4",
   "autoclicker_keybind": "",
   "auto_gifted_basic_bee_start_keybind": "",
@@ -153,9 +146,6 @@ window.MACRO_DATA = {
   "server_hop_keep_hopping": false,
   "server_hop_limit": 10,
   "server_hop_stop_at_night": false,
-  "vic_hop_per_night": 0,
-  "vic_hop_minutes_per_server": 10,
-  "vic_hop_loss_backoff_secs": 60,
   "ignore_petal_quests": false,
   "max_cannon_attempts": 3,
   "rejoin_attempts": 5,
@@ -194,6 +184,7 @@ window.MACRO_DATA = {
    "sunflower"
   ],
   "fields_settings": [],
+  "fields_remembered": [],
   "wealth_clock": false,
   "honey_dispenser": false,
   "blueberry_dispenser": false,
@@ -214,14 +205,19 @@ window.MACRO_DATA = {
   "honey_bee_quest_gather_interrupt": false,
   "bucko_bee_quest_gather_interrupt": false,
   "riley_bee_quest_gather_interrupt": false,
+  "quest_beesmas": true,
+  "quest_only_beesmas": false,
+  "quest_goo": true,
+  "quest_feed_bees": true,
   "quest_use_jelly_beans": false,
   "quest_use_magic_beans": false,
   "quest_use_field_dice": false,
   "quest_use_cloud_vials": false,
   "quest_use_extracts": false,
   "quest_donate_wind_shrine": false,
+  "quest_give_items": false,
   "quest_play_memory_match": false,
-  "quest_hunt_vicious": false,
+  "quest_stinger_hunt": true,
   "quest_blender_item": "none",
   "panda_bear_quest_gather_interrupt": false,
   "science_bear_quest_gather_interrupt": false,
@@ -275,6 +271,7 @@ window.MACRO_DATA = {
    "pineapple",
    "pine tree"
   ],
+  "bug_run_ai_loot": true,
   "ladybug_loot": true,
   "ladybug_min_kill_interval": 0,
   "rhinobeetle_loot": true,
@@ -295,6 +292,7 @@ window.MACRO_DATA = {
   "mob_target_sense": false,
   "coconut_crab": false,
   "king_beetle": false,
+  "king_beetle_amulet": "keep",
   "tunnel_bear": false,
   "planters_mode": 0,
   "manual_planters_collect_every": 1,
@@ -358,6 +356,7 @@ window.MACRO_DATA = {
   "pine_tap_duration_mult": 1.0,
   "tad_alt_sync_enabled": false,
   "tad_alt_1_enabled": false,
+  "alt_material_webhook_id": "",
   "tad_alt_1_webhook": "",
   "tad_alt_2_enabled": false,
   "tad_alt_2_webhook": "",
@@ -489,7 +488,7 @@ window.MACRO_DATA = {
   "fireflies": false,
   "ai_token_hive_color": "all",
   "sprouts_preferred_tokens": "Festive Blessing Token,Beesmas Cheer Token,Treat,Sunflower Seed,Pineapple,Strawberry,Blueberry,Jelly Bean,Snowflake,Coconut,Honey Token,Token Link",
-  "sprouts_ignored_tokens": "Activated Target,Baby Love,Beamstorm,Black Bear Morph,Bloom,Blue Bomb Sync,Blue Boost,Bomb,Brown Bear Morph,ComboCoconut,Duped Baby Love,Duped Beamstorm,Duped Beesmas Cheer Token,Duped Black Bear Morph,Duped Blue Bomb Sync,Duped Blue Boost,Duped Blueberry,Duped Bomb,Duped Brown Bear Morph,Duped Festive Blessing Token,Duped Festive Gift Token,Duped Festive Mark Token,Duped Fetch,Duped Flame Fuel,Duped Focus,Duped Fuzz Bombs Token,Duped Glitch Token,Duped Glob,Duped Gumdrop Barrage,Duped Haste,Duped Honey Mark Token,Duped Honey Token,Duped Impale,Duped Inferno Token,Duped Inflate Balloons,Duped Inspire Token,Duped Jelly Bean,Duped Map Corruption,Duped Mark Surge Token,Duped Melody,Duped Mind Hack,Duped Mother Bear Morph,Duped Panda Bear Morph,Duped Pineapple,Duped Polar Bear Morph,Duped Pollen Haze,Duped Pollen Mark Token,Duped Pulse,Duped Puppy Love,Duped Rage Token,Duped Rain Cloud,Duped Red Bomb Sync,Duped Red Boost,Duped Science Bear Morph,Duped Scratch,Duped Snowflake,Duped Snowglobe Shake,Duped Strawberry,Duped Summon Frog Token,Duped Sunflower Seed,Duped Surprise Party,Duped Tabby Love,Duped Target Practice Token,Duped Token Link,Duped Tornado,Duped Treat,Duped Triangulate Token,Duped White Boost,Falling Star,Festive Gift Token,Festive Mark Station,Festive Mark Token,Fetch,Flame Fuel,Focus,Fully Collected Target,Fuzz Bombs Token,Glitch Token,Glob,Gumdrop Barrage,Haste,Honey Mark Station,Honey Mark Token,Impale,Inferno Token,Inflate Balloons,Inspire Token,Map Corruption,Mark Surge Token,Melody,Mind Hack,Mother Bear Morph,Panda Bear Morph,Pollen Haze,Pollen Mark Station,Pollen Mark Token,Precise Mark Station,Precise Mark Target,Pulse,Puppy Love,Rage Token,Rain Cloud,Red Bomb Sync,Red Boost,Science Bear Morph,Scratch,Smiley,Snowglobe Shake,Summon Frog Token,Surprise Party,Tabby Love,Target Practice Token,TennisBall,Polar Bear Morph,Tornado,Triangulate Token,Unactivated Target,White Boost",
+  "sprouts_ignored_tokens": "Activated Target,Bloom,ComboCoconut,Falling Star,Festive Mark Station,Fully Collected Target,Honey Mark Station,Pollen Mark Station,Precise Mark Station,Precise Mark Target,Smiley,TennisBall,Unactivated Target,Baby Love,Beamstorm,Black Bear Morph,Blue Bomb Sync,Blue Boost,Bomb,Brown Bear Morph,Festive Gift Token,Festive Mark Token,Fetch,Flame Fuel,Focus,Fuzz Bombs Token,Glitch Token,Glob,Gumdrop Barrage,Haste,Honey Mark Token,Impale,Inferno Token,Inflate Balloons,Inspire Token,Map Corruption,Mark Surge Token,Melody,Mind Hack,Mother Bear Morph,Panda Bear Morph,Polar Bear Morph,Pollen Haze,Pollen Mark Token,Pulse,Puppy Love,Rage Token,Rain Cloud,Red Bomb Sync,Red Boost,Science Bear Morph,Scratch,Snowglobe Shake,Summon Frog Token,Surprise Party,Tabby Love,Target Practice Token,Tornado,Triangulate Token,White Boost,Duped Baby Love,Duped Beamstorm,Duped Beesmas Cheer Token,Duped Black Bear Morph,Duped Blue Bomb Sync,Duped Blue Boost,Duped Blueberry,Duped Bomb,Duped Brown Bear Morph,Duped Festive Blessing Token,Duped Festive Gift Token,Duped Festive Mark Token,Duped Fetch,Duped Flame Fuel,Duped Focus,Duped Fuzz Bombs Token,Duped Glitch Token,Duped Glob,Duped Gumdrop Barrage,Duped Haste,Duped Honey Mark Token,Duped Honey Token,Duped Impale,Duped Inferno Token,Duped Inflate Balloons,Duped Inspire Token,Duped Jelly Bean,Duped Map Corruption,Duped Mark Surge Token,Duped Melody,Duped Mind Hack,Duped Mother Bear Morph,Duped Panda Bear Morph,Duped Pineapple,Duped Polar Bear Morph,Duped Pollen Haze,Duped Pollen Mark Token,Duped Pulse,Duped Puppy Love,Duped Rage Token,Duped Rain Cloud,Duped Red Bomb Sync,Duped Red Boost,Duped Science Bear Morph,Duped Scratch,Duped Snowflake,Duped Snowglobe Shake,Duped Strawberry,Duped Summon Frog Token,Duped Sunflower Seed,Duped Surprise Party,Duped Tabby Love,Duped Target Practice Token,Duped Token Link,Duped Tornado,Duped Treat,Duped Triangulate Token,Duped White Boost",
   "sticker_sprout_watch": false,
   "sticker_sprout_gather_minutes": 8,
   "bucko_bee_quest": false,
@@ -550,12 +549,12 @@ window.MACRO_DATA = {
   "auto_degradation_weight": 1.0,
   "auto_upkeep_nectars": 5,
   "auto_preset": "blue",
-  "auto_priority_0_nectar": "comforting",
-  "auto_priority_1_nectar": "motivating",
+  "auto_priority_0_nectar": "motivating",
+  "auto_priority_1_nectar": "comforting",
   "auto_priority_2_nectar": "satisfying",
   "auto_priority_3_nectar": "refreshing",
   "auto_priority_4_nectar": "invigorating",
-  "auto_priority_0_min": 70,
+  "auto_priority_0_min": 80,
   "auto_priority_1_min": 80,
   "auto_priority_2_min": 80,
   "auto_priority_3_min": 80,
@@ -968,6 +967,24 @@ window.MACRO_DATA = {
   "quest_objective_fieldtoken_blueberry_distance": "auto",
   "quest_objective_fieldtoken_blueberry_goo": "auto",
   "quest_objective_fieldtoken_blueberry_goo_interval": "auto",
+  "quest_objective_fieldtoken_hub_field": "auto",
+  "quest_objective_fieldtoken_hub_pattern": "auto",
+  "quest_objective_fieldtoken_hub_mins": 0,
+  "quest_objective_fieldtoken_hub_backpack": "auto",
+  "quest_objective_fieldtoken_hub_return": "no override",
+  "quest_objective_fieldtoken_hub_size": "auto",
+  "quest_objective_fieldtoken_hub_width": "auto",
+  "quest_objective_fieldtoken_hub_invert_lr": "auto",
+  "quest_objective_fieldtoken_hub_invert_fb": "auto",
+  "quest_objective_fieldtoken_hub_shift_lock": "auto",
+  "quest_objective_fieldtoken_hub_field_drift_compensation": "auto",
+  "quest_objective_fieldtoken_hub_turn": "auto",
+  "quest_objective_fieldtoken_hub_turn_times": "auto",
+  "quest_objective_fieldtoken_hub_use_whirlwig_fallback": "auto",
+  "quest_objective_fieldtoken_hub_start_location": "auto",
+  "quest_objective_fieldtoken_hub_distance": "auto",
+  "quest_objective_fieldtoken_hub_goo": "auto",
+  "quest_objective_fieldtoken_hub_goo_interval": "auto",
   "quest_objective_fieldtoken_strawberry_field": "auto",
   "quest_objective_fieldtoken_strawberry_pattern": "auto",
   "quest_objective_fieldtoken_strawberry_mins": 0,
@@ -986,6 +1003,24 @@ window.MACRO_DATA = {
   "quest_objective_fieldtoken_strawberry_distance": "auto",
   "quest_objective_fieldtoken_strawberry_goo": "auto",
   "quest_objective_fieldtoken_strawberry_goo_interval": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_field": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_pattern": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_mins": 0,
+  "quest_objective_fieldtoken_sunflowerseed_backpack": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_return": "no override",
+  "quest_objective_fieldtoken_sunflowerseed_size": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_width": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_invert_lr": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_invert_fb": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_shift_lock": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_field_drift_compensation": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_turn": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_turn_times": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_use_whirlwig_fallback": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_start_location": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_distance": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_goo": "auto",
+  "quest_objective_fieldtoken_sunflowerseed_goo_interval": "auto",
   "quest_objective_gather_bamboo_field": "auto",
   "quest_objective_gather_bamboo_pattern": "auto",
   "quest_objective_gather_bamboo_mins": 0,
@@ -1544,6 +1579,24 @@ window.MACRO_DATA = {
   "quest_objective_gathergoo_sunflower_distance": "auto",
   "quest_objective_gathergoo_sunflower_goo": "auto",
   "quest_objective_gathergoo_sunflower_goo_interval": "auto",
+  "quest_objective_gatherpetal_any_field": "auto",
+  "quest_objective_gatherpetal_any_pattern": "auto",
+  "quest_objective_gatherpetal_any_mins": 0,
+  "quest_objective_gatherpetal_any_backpack": "auto",
+  "quest_objective_gatherpetal_any_return": "no override",
+  "quest_objective_gatherpetal_any_size": "auto",
+  "quest_objective_gatherpetal_any_width": "auto",
+  "quest_objective_gatherpetal_any_invert_lr": "auto",
+  "quest_objective_gatherpetal_any_invert_fb": "auto",
+  "quest_objective_gatherpetal_any_shift_lock": "auto",
+  "quest_objective_gatherpetal_any_field_drift_compensation": "auto",
+  "quest_objective_gatherpetal_any_turn": "auto",
+  "quest_objective_gatherpetal_any_turn_times": "auto",
+  "quest_objective_gatherpetal_any_use_whirlwig_fallback": "auto",
+  "quest_objective_gatherpetal_any_start_location": "auto",
+  "quest_objective_gatherpetal_any_distance": "auto",
+  "quest_objective_gatherpetal_any_goo": "auto",
+  "quest_objective_gatherpetal_any_goo_interval": "auto",
   "quest_objective_gatherpetal_bamboo_field": "auto",
   "quest_objective_gatherpetal_bamboo_pattern": "auto",
   "quest_objective_gatherpetal_bamboo_mins": 0,
@@ -1562,6 +1615,24 @@ window.MACRO_DATA = {
   "quest_objective_gatherpetal_bamboo_distance": "auto",
   "quest_objective_gatherpetal_bamboo_goo": "auto",
   "quest_objective_gatherpetal_bamboo_goo_interval": "auto",
+  "quest_objective_gatherpetal_blue_field": "auto",
+  "quest_objective_gatherpetal_blue_pattern": "auto",
+  "quest_objective_gatherpetal_blue_mins": 0,
+  "quest_objective_gatherpetal_blue_backpack": "auto",
+  "quest_objective_gatherpetal_blue_return": "no override",
+  "quest_objective_gatherpetal_blue_size": "auto",
+  "quest_objective_gatherpetal_blue_width": "auto",
+  "quest_objective_gatherpetal_blue_invert_lr": "auto",
+  "quest_objective_gatherpetal_blue_invert_fb": "auto",
+  "quest_objective_gatherpetal_blue_shift_lock": "auto",
+  "quest_objective_gatherpetal_blue_field_drift_compensation": "auto",
+  "quest_objective_gatherpetal_blue_turn": "auto",
+  "quest_objective_gatherpetal_blue_turn_times": "auto",
+  "quest_objective_gatherpetal_blue_use_whirlwig_fallback": "auto",
+  "quest_objective_gatherpetal_blue_start_location": "auto",
+  "quest_objective_gatherpetal_blue_distance": "auto",
+  "quest_objective_gatherpetal_blue_goo": "auto",
+  "quest_objective_gatherpetal_blue_goo_interval": "auto",
   "quest_objective_gatherpetal_clover_field": "auto",
   "quest_objective_gatherpetal_clover_pattern": "auto",
   "quest_objective_gatherpetal_clover_mins": 0,
@@ -1580,6 +1651,24 @@ window.MACRO_DATA = {
   "quest_objective_gatherpetal_clover_distance": "auto",
   "quest_objective_gatherpetal_clover_goo": "auto",
   "quest_objective_gatherpetal_clover_goo_interval": "auto",
+  "quest_objective_gatherpetal_cyan_field": "auto",
+  "quest_objective_gatherpetal_cyan_pattern": "auto",
+  "quest_objective_gatherpetal_cyan_mins": 0,
+  "quest_objective_gatherpetal_cyan_backpack": "auto",
+  "quest_objective_gatherpetal_cyan_return": "no override",
+  "quest_objective_gatherpetal_cyan_size": "auto",
+  "quest_objective_gatherpetal_cyan_width": "auto",
+  "quest_objective_gatherpetal_cyan_invert_lr": "auto",
+  "quest_objective_gatherpetal_cyan_invert_fb": "auto",
+  "quest_objective_gatherpetal_cyan_shift_lock": "auto",
+  "quest_objective_gatherpetal_cyan_field_drift_compensation": "auto",
+  "quest_objective_gatherpetal_cyan_turn": "auto",
+  "quest_objective_gatherpetal_cyan_turn_times": "auto",
+  "quest_objective_gatherpetal_cyan_use_whirlwig_fallback": "auto",
+  "quest_objective_gatherpetal_cyan_start_location": "auto",
+  "quest_objective_gatherpetal_cyan_distance": "auto",
+  "quest_objective_gatherpetal_cyan_goo": "auto",
+  "quest_objective_gatherpetal_cyan_goo_interval": "auto",
   "quest_objective_gatherpetal_dandelion_field": "auto",
   "quest_objective_gatherpetal_dandelion_pattern": "auto",
   "quest_objective_gatherpetal_dandelion_mins": 0,
@@ -1688,6 +1777,42 @@ window.MACRO_DATA = {
   "quest_objective_gatherpetal_strawberry_distance": "auto",
   "quest_objective_gatherpetal_strawberry_goo": "auto",
   "quest_objective_gatherpetal_strawberry_goo_interval": "auto",
+  "quest_objective_gatherpetal_white_field": "auto",
+  "quest_objective_gatherpetal_white_pattern": "auto",
+  "quest_objective_gatherpetal_white_mins": 0,
+  "quest_objective_gatherpetal_white_backpack": "auto",
+  "quest_objective_gatherpetal_white_return": "no override",
+  "quest_objective_gatherpetal_white_size": "auto",
+  "quest_objective_gatherpetal_white_width": "auto",
+  "quest_objective_gatherpetal_white_invert_lr": "auto",
+  "quest_objective_gatherpetal_white_invert_fb": "auto",
+  "quest_objective_gatherpetal_white_shift_lock": "auto",
+  "quest_objective_gatherpetal_white_field_drift_compensation": "auto",
+  "quest_objective_gatherpetal_white_turn": "auto",
+  "quest_objective_gatherpetal_white_turn_times": "auto",
+  "quest_objective_gatherpetal_white_use_whirlwig_fallback": "auto",
+  "quest_objective_gatherpetal_white_start_location": "auto",
+  "quest_objective_gatherpetal_white_distance": "auto",
+  "quest_objective_gatherpetal_white_goo": "auto",
+  "quest_objective_gatherpetal_white_goo_interval": "auto",
+  "quest_objective_gatherpetal_yellow_field": "auto",
+  "quest_objective_gatherpetal_yellow_pattern": "auto",
+  "quest_objective_gatherpetal_yellow_mins": 0,
+  "quest_objective_gatherpetal_yellow_backpack": "auto",
+  "quest_objective_gatherpetal_yellow_return": "no override",
+  "quest_objective_gatherpetal_yellow_size": "auto",
+  "quest_objective_gatherpetal_yellow_width": "auto",
+  "quest_objective_gatherpetal_yellow_invert_lr": "auto",
+  "quest_objective_gatherpetal_yellow_invert_fb": "auto",
+  "quest_objective_gatherpetal_yellow_shift_lock": "auto",
+  "quest_objective_gatherpetal_yellow_field_drift_compensation": "auto",
+  "quest_objective_gatherpetal_yellow_turn": "auto",
+  "quest_objective_gatherpetal_yellow_turn_times": "auto",
+  "quest_objective_gatherpetal_yellow_use_whirlwig_fallback": "auto",
+  "quest_objective_gatherpetal_yellow_start_location": "auto",
+  "quest_objective_gatherpetal_yellow_distance": "auto",
+  "quest_objective_gatherpetal_yellow_goo": "auto",
+  "quest_objective_gatherpetal_yellow_goo_interval": "auto",
   "quest_objective_pollen_any_field": "auto",
   "quest_objective_pollen_any_pattern": "auto",
   "quest_objective_pollen_any_mins": 0,
@@ -1724,6 +1849,42 @@ window.MACRO_DATA = {
   "quest_objective_pollen_blue_distance": "auto",
   "quest_objective_pollen_blue_goo": "auto",
   "quest_objective_pollen_blue_goo_interval": "auto",
+  "quest_objective_pollen_conversion_field": "auto",
+  "quest_objective_pollen_conversion_pattern": "auto",
+  "quest_objective_pollen_conversion_mins": 0,
+  "quest_objective_pollen_conversion_backpack": "auto",
+  "quest_objective_pollen_conversion_return": "no override",
+  "quest_objective_pollen_conversion_size": "auto",
+  "quest_objective_pollen_conversion_width": "auto",
+  "quest_objective_pollen_conversion_invert_lr": "auto",
+  "quest_objective_pollen_conversion_invert_fb": "auto",
+  "quest_objective_pollen_conversion_shift_lock": "auto",
+  "quest_objective_pollen_conversion_field_drift_compensation": "auto",
+  "quest_objective_pollen_conversion_turn": "auto",
+  "quest_objective_pollen_conversion_turn_times": "auto",
+  "quest_objective_pollen_conversion_use_whirlwig_fallback": "auto",
+  "quest_objective_pollen_conversion_start_location": "auto",
+  "quest_objective_pollen_conversion_distance": "auto",
+  "quest_objective_pollen_conversion_goo": "auto",
+  "quest_objective_pollen_conversion_goo_interval": "auto",
+  "quest_objective_pollen_honey_field": "auto",
+  "quest_objective_pollen_honey_pattern": "auto",
+  "quest_objective_pollen_honey_mins": 0,
+  "quest_objective_pollen_honey_backpack": "auto",
+  "quest_objective_pollen_honey_return": "no override",
+  "quest_objective_pollen_honey_size": "auto",
+  "quest_objective_pollen_honey_width": "auto",
+  "quest_objective_pollen_honey_invert_lr": "auto",
+  "quest_objective_pollen_honey_invert_fb": "auto",
+  "quest_objective_pollen_honey_shift_lock": "auto",
+  "quest_objective_pollen_honey_field_drift_compensation": "auto",
+  "quest_objective_pollen_honey_turn": "auto",
+  "quest_objective_pollen_honey_turn_times": "auto",
+  "quest_objective_pollen_honey_use_whirlwig_fallback": "auto",
+  "quest_objective_pollen_honey_start_location": "auto",
+  "quest_objective_pollen_honey_distance": "auto",
+  "quest_objective_pollen_honey_goo": "auto",
+  "quest_objective_pollen_honey_goo_interval": "auto",
   "quest_objective_pollen_red_field": "auto",
   "quest_objective_pollen_red_pattern": "auto",
   "quest_objective_pollen_red_mins": 0,
@@ -1832,6 +1993,24 @@ window.MACRO_DATA = {
   "quest_objective_pollengoo_white_distance": "auto",
   "quest_objective_pollengoo_white_goo": "auto",
   "quest_objective_pollengoo_white_goo_interval": "auto",
+  "quest_objective_token_ability_field": "auto",
+  "quest_objective_token_ability_pattern": "auto",
+  "quest_objective_token_ability_mins": 0,
+  "quest_objective_token_ability_backpack": "auto",
+  "quest_objective_token_ability_return": "no override",
+  "quest_objective_token_ability_size": "auto",
+  "quest_objective_token_ability_width": "auto",
+  "quest_objective_token_ability_invert_lr": "auto",
+  "quest_objective_token_ability_invert_fb": "auto",
+  "quest_objective_token_ability_shift_lock": "auto",
+  "quest_objective_token_ability_field_drift_compensation": "auto",
+  "quest_objective_token_ability_turn": "auto",
+  "quest_objective_token_ability_turn_times": "auto",
+  "quest_objective_token_ability_use_whirlwig_fallback": "auto",
+  "quest_objective_token_ability_start_location": "auto",
+  "quest_objective_token_ability_distance": "auto",
+  "quest_objective_token_ability_goo": "auto",
+  "quest_objective_token_ability_goo_interval": "auto",
   "quest_objective_token_blueability_field": "auto",
   "quest_objective_token_blueability_pattern": "auto",
   "quest_objective_token_blueability_mins": 0,
@@ -1904,6 +2083,24 @@ window.MACRO_DATA = {
   "quest_objective_token_honey_distance": "auto",
   "quest_objective_token_honey_goo": "auto",
   "quest_objective_token_honey_goo_interval": "auto",
+  "quest_objective_token_inspire_field": "auto",
+  "quest_objective_token_inspire_pattern": "auto",
+  "quest_objective_token_inspire_mins": 0,
+  "quest_objective_token_inspire_backpack": "auto",
+  "quest_objective_token_inspire_return": "no override",
+  "quest_objective_token_inspire_size": "auto",
+  "quest_objective_token_inspire_width": "auto",
+  "quest_objective_token_inspire_invert_lr": "auto",
+  "quest_objective_token_inspire_invert_fb": "auto",
+  "quest_objective_token_inspire_shift_lock": "auto",
+  "quest_objective_token_inspire_field_drift_compensation": "auto",
+  "quest_objective_token_inspire_turn": "auto",
+  "quest_objective_token_inspire_turn_times": "auto",
+  "quest_objective_token_inspire_use_whirlwig_fallback": "auto",
+  "quest_objective_token_inspire_start_location": "auto",
+  "quest_objective_token_inspire_distance": "auto",
+  "quest_objective_token_inspire_goo": "auto",
+  "quest_objective_token_inspire_goo_interval": "auto",
   "quest_objective_token_rage_field": "auto",
   "quest_objective_token_rage_pattern": "auto",
   "quest_objective_token_rage_mins": 0,
@@ -1958,6 +2155,42 @@ window.MACRO_DATA = {
   "quest_objective_token_redboost_distance": "auto",
   "quest_objective_token_redboost_goo": "auto",
   "quest_objective_token_redboost_goo_interval": "auto",
+  "quest_objective_token_snowflake_field": "auto",
+  "quest_objective_token_snowflake_pattern": "auto",
+  "quest_objective_token_snowflake_mins": 0,
+  "quest_objective_token_snowflake_backpack": "auto",
+  "quest_objective_token_snowflake_return": "no override",
+  "quest_objective_token_snowflake_size": "auto",
+  "quest_objective_token_snowflake_width": "auto",
+  "quest_objective_token_snowflake_invert_lr": "auto",
+  "quest_objective_token_snowflake_invert_fb": "auto",
+  "quest_objective_token_snowflake_shift_lock": "auto",
+  "quest_objective_token_snowflake_field_drift_compensation": "auto",
+  "quest_objective_token_snowflake_turn": "auto",
+  "quest_objective_token_snowflake_turn_times": "auto",
+  "quest_objective_token_snowflake_use_whirlwig_fallback": "auto",
+  "quest_objective_token_snowflake_start_location": "auto",
+  "quest_objective_token_snowflake_distance": "auto",
+  "quest_objective_token_snowflake_goo": "auto",
+  "quest_objective_token_snowflake_goo_interval": "auto",
+  "quest_objective_token_treat_field": "auto",
+  "quest_objective_token_treat_pattern": "auto",
+  "quest_objective_token_treat_mins": 0,
+  "quest_objective_token_treat_backpack": "auto",
+  "quest_objective_token_treat_return": "no override",
+  "quest_objective_token_treat_size": "auto",
+  "quest_objective_token_treat_width": "auto",
+  "quest_objective_token_treat_invert_lr": "auto",
+  "quest_objective_token_treat_invert_fb": "auto",
+  "quest_objective_token_treat_shift_lock": "auto",
+  "quest_objective_token_treat_field_drift_compensation": "auto",
+  "quest_objective_token_treat_turn": "auto",
+  "quest_objective_token_treat_turn_times": "auto",
+  "quest_objective_token_treat_use_whirlwig_fallback": "auto",
+  "quest_objective_token_treat_start_location": "auto",
+  "quest_objective_token_treat_distance": "auto",
+  "quest_objective_token_treat_goo": "auto",
+  "quest_objective_token_treat_goo_interval": "auto",
   "quest_objective_use_blueextract_field": "auto",
   "quest_objective_use_blueextract_pattern": "auto",
   "quest_objective_use_blueextract_mins": 0,
@@ -2116,10 +2349,14 @@ window.MACRO_DATA = {
   "hotbar1_buff_conditions": [],
   "hotbar1_activity_timers": {},
   "hotbar1_from_inventory": false,
+  "hotbar1_daily_limit": 0,
+  "hotbar_buff_tool_slot1_item": "none",
   "hotbar_buff_tool_slot1_enabled": false,
   "hotbar_buff_tool_slot1_use_every_value": 30,
   "hotbar_buff_tool_slot1_use_every_format": "secs",
   "hotbar_buff_tool_slot1_delay": 0,
+  "hotbar_buff_tool_slot1_presses": 2,
+  "hotbar_buff_tool_slot1_gap_ms": 400,
   "hotbar_buff_tool_slot1_buff_conditions": [],
   "hotbar2_use_when": "never",
   "hotbar2_use_every_value": 30,
@@ -2129,10 +2366,14 @@ window.MACRO_DATA = {
   "hotbar2_buff_conditions": [],
   "hotbar2_activity_timers": {},
   "hotbar2_from_inventory": false,
+  "hotbar2_daily_limit": 0,
+  "hotbar_buff_tool_slot2_item": "none",
   "hotbar_buff_tool_slot2_enabled": false,
   "hotbar_buff_tool_slot2_use_every_value": 30,
   "hotbar_buff_tool_slot2_use_every_format": "secs",
   "hotbar_buff_tool_slot2_delay": 0,
+  "hotbar_buff_tool_slot2_presses": 2,
+  "hotbar_buff_tool_slot2_gap_ms": 400,
   "hotbar_buff_tool_slot2_buff_conditions": [],
   "hotbar3_use_when": "never",
   "hotbar3_use_every_value": 30,
@@ -2142,10 +2383,14 @@ window.MACRO_DATA = {
   "hotbar3_buff_conditions": [],
   "hotbar3_activity_timers": {},
   "hotbar3_from_inventory": false,
+  "hotbar3_daily_limit": 0,
+  "hotbar_buff_tool_slot3_item": "none",
   "hotbar_buff_tool_slot3_enabled": false,
   "hotbar_buff_tool_slot3_use_every_value": 30,
   "hotbar_buff_tool_slot3_use_every_format": "secs",
   "hotbar_buff_tool_slot3_delay": 0,
+  "hotbar_buff_tool_slot3_presses": 2,
+  "hotbar_buff_tool_slot3_gap_ms": 400,
   "hotbar_buff_tool_slot3_buff_conditions": [],
   "hotbar4_use_when": "never",
   "hotbar4_use_every_value": 30,
@@ -2155,10 +2400,14 @@ window.MACRO_DATA = {
   "hotbar4_buff_conditions": [],
   "hotbar4_activity_timers": {},
   "hotbar4_from_inventory": false,
+  "hotbar4_daily_limit": 0,
+  "hotbar_buff_tool_slot4_item": "none",
   "hotbar_buff_tool_slot4_enabled": false,
   "hotbar_buff_tool_slot4_use_every_value": 30,
   "hotbar_buff_tool_slot4_use_every_format": "secs",
   "hotbar_buff_tool_slot4_delay": 0,
+  "hotbar_buff_tool_slot4_presses": 2,
+  "hotbar_buff_tool_slot4_gap_ms": 400,
   "hotbar_buff_tool_slot4_buff_conditions": [],
   "hotbar5_use_when": "never",
   "hotbar5_use_every_value": 30,
@@ -2168,10 +2417,14 @@ window.MACRO_DATA = {
   "hotbar5_buff_conditions": [],
   "hotbar5_activity_timers": {},
   "hotbar5_from_inventory": false,
+  "hotbar5_daily_limit": 0,
+  "hotbar_buff_tool_slot5_item": "none",
   "hotbar_buff_tool_slot5_enabled": false,
   "hotbar_buff_tool_slot5_use_every_value": 30,
   "hotbar_buff_tool_slot5_use_every_format": "secs",
   "hotbar_buff_tool_slot5_delay": 0,
+  "hotbar_buff_tool_slot5_presses": 2,
+  "hotbar_buff_tool_slot5_gap_ms": 400,
   "hotbar_buff_tool_slot5_buff_conditions": [],
   "hotbar6_use_when": "never",
   "hotbar6_use_every_value": 30,
@@ -2181,10 +2434,14 @@ window.MACRO_DATA = {
   "hotbar6_buff_conditions": [],
   "hotbar6_activity_timers": {},
   "hotbar6_from_inventory": false,
+  "hotbar6_daily_limit": 0,
+  "hotbar_buff_tool_slot6_item": "none",
   "hotbar_buff_tool_slot6_enabled": false,
   "hotbar_buff_tool_slot6_use_every_value": 30,
   "hotbar_buff_tool_slot6_use_every_format": "secs",
   "hotbar_buff_tool_slot6_delay": 0,
+  "hotbar_buff_tool_slot6_presses": 2,
+  "hotbar_buff_tool_slot6_gap_ms": 400,
   "hotbar_buff_tool_slot6_buff_conditions": [],
   "hotbar7_use_when": "never",
   "hotbar7_use_every_value": 30,
@@ -2194,10 +2451,14 @@ window.MACRO_DATA = {
   "hotbar7_buff_conditions": [],
   "hotbar7_activity_timers": {},
   "hotbar7_from_inventory": false,
+  "hotbar7_daily_limit": 0,
+  "hotbar_buff_tool_slot7_item": "none",
   "hotbar_buff_tool_slot7_enabled": false,
   "hotbar_buff_tool_slot7_use_every_value": 30,
   "hotbar_buff_tool_slot7_use_every_format": "secs",
   "hotbar_buff_tool_slot7_delay": 0,
+  "hotbar_buff_tool_slot7_presses": 2,
+  "hotbar_buff_tool_slot7_gap_ms": 400,
   "hotbar_buff_tool_slot7_buff_conditions": [],
   "blender_item_2": "none",
   "blender_quantity_2": 1,
@@ -2352,6 +2613,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -2413,6 +2676,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -2474,6 +2739,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -2535,6 +2802,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -2600,6 +2869,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -2661,6 +2932,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -2722,6 +2995,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -2787,6 +3062,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -2848,6 +3125,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -2909,6 +3188,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -2970,6 +3251,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -3031,6 +3314,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -3092,6 +3377,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -3157,6 +3444,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -3218,6 +3507,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -3279,6 +3570,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -3346,6 +3639,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -3413,6 +3708,8 @@ window.MACRO_DATA = {
    "pine_dupe_detection": "Pixel",
    "sprinkler_offset_x": 0,
    "sprinkler_offset_y": 0,
+   "spread_sprinklers": true,
+   "sprinkler_spacing": 0,
    "alignment": 0,
    "repetitions": 1,
    "camera_tilt": 0,
@@ -3425,21 +3722,26 @@ window.MACRO_DATA = {
    "label": "auryn",
    "value": "auryn",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   },
   {
    "name": "bamb_dupe",
    "label": "bamb_dupe",
    "value": "bamb_dupe",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
    "supported_fields": [
     "bamboo"
+   ],
+   "unused_settings": [
+    "size",
+    "alignment",
+    "repetitions",
+    "invert_lr",
+    "invert_fb"
    ]
   },
   {
@@ -3447,12 +3749,13 @@ window.MACRO_DATA = {
    "label": "bambe",
    "value": "bambe",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
    "supported_fields": [
     "bamboo",
     "spider"
+   ],
+   "unused_settings": [
+    "alignment",
+    "repetitions"
    ]
   },
   {
@@ -3460,11 +3763,12 @@ window.MACRO_DATA = {
    "label": "bambootiquev2",
    "value": "bambootiquev2",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
    "supported_fields": [
     "bamboo"
+   ],
+   "unused_settings": [
+    "alignment",
+    "repetitions"
    ]
   },
   {
@@ -3472,109 +3776,117 @@ window.MACRO_DATA = {
    "label": "BloomsAI",
    "value": "blooms_ai",
    "type": "py",
-   "ai_backed": true,
-   "requires_models": true,
-   "description": "Chases blooms and circles for petals.",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": []
   },
   {
    "name": "blue",
    "label": "blue",
    "value": "blue",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   },
   {
    "name": "bowl",
    "label": "bowl",
    "value": "bowl",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "width",
+    "alignment",
+    "repetitions",
+    "invert_lr",
+    "invert_fb"
+   ]
   },
   {
    "name": "cornerxe_lol",
    "label": "cornerxe_lol",
    "value": "cornerxe_lol",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   },
   {
    "name": "cornerxsnake",
    "label": "cornerxsnake",
    "value": "cornerxsnake",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   },
   {
    "name": "cup",
    "label": "cup",
    "value": "cup",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "size",
+    "width",
+    "alignment",
+    "repetitions",
+    "invert_lr",
+    "invert_fb"
+   ]
   },
   {
    "name": "diamonds",
    "label": "diamonds",
    "value": "diamonds",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   },
   {
    "name": "e_lol",
    "label": "e_lol",
    "value": "e_lol",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   },
   {
    "name": "fork",
    "label": "fork",
    "value": "fork",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   },
   {
    "name": "fuzzy_ai_gather",
    "label": "AI Gathering",
    "value": "fuzzy_ai_gather",
    "type": "py",
-   "ai_backed": true,
-   "requires_models": true,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": []
   },
   {
    "name": "general_booster",
    "label": "general_booster",
    "value": "general_booster",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
    "supported_fields": [
     "bamboo",
     "blue flower",
@@ -3593,6 +3905,10 @@ window.MACRO_DATA = {
     "strawberry",
     "stump",
     "sunflower"
+   ],
+   "unused_settings": [
+    "alignment",
+    "repetitions"
    ]
   },
   {
@@ -3600,11 +3916,16 @@ window.MACRO_DATA = {
    "label": "hive_hub",
    "value": "hive_hub",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
    "supported_fields": [
     "hive hub"
+   ],
+   "unused_settings": [
+    "size",
+    "width",
+    "alignment",
+    "repetitions",
+    "invert_lr",
+    "invert_fb"
    ]
   },
   {
@@ -3612,51 +3933,64 @@ window.MACRO_DATA = {
    "label": "kettle",
    "value": "kettle",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "width",
+    "alignment",
+    "repetitions",
+    "invert_lr",
+    "invert_fb"
+   ]
   },
   {
    "name": "lines",
    "label": "lines",
    "value": "lines",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   },
   {
    "name": "octo",
    "label": "octo",
    "value": "octo",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "size",
+    "alignment",
+    "repetitions",
+    "invert_lr",
+    "invert_fb"
+   ]
   },
   {
    "name": "old e_lol",
    "label": "old e_lol",
    "value": "old e_lol",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   },
   {
    "name": "pepper_sense",
    "label": "pepper_sense",
    "value": "pepper_sense",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
    "supported_fields": [
     "pepper"
+   ],
+   "unused_settings": [
+    "size",
+    "width",
+    "alignment",
+    "repetitions"
    ]
   },
   {
@@ -3664,11 +3998,16 @@ window.MACRO_DATA = {
    "label": "pine_drift",
    "value": "pine_drift",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
    "supported_fields": [
     "pine tree"
+   ],
+   "unused_settings": [
+    "size",
+    "width",
+    "alignment",
+    "repetitions",
+    "invert_lr",
+    "invert_fb"
    ]
   },
   {
@@ -3676,11 +4015,14 @@ window.MACRO_DATA = {
    "label": "pine_dupe",
    "value": "pine_dupe",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
    "supported_fields": [
     "pine tree"
+   ],
+   "unused_settings": [
+    "alignment",
+    "repetitions",
+    "invert_lr",
+    "invert_fb"
    ]
   },
   {
@@ -3688,11 +4030,14 @@ window.MACRO_DATA = {
    "label": "PineSkirt",
    "value": "PineSkirt",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
    "supported_fields": [
     "pine tree"
+   ],
+   "unused_settings": [
+    "size",
+    "width",
+    "alignment",
+    "repetitions"
    ]
   },
   {
@@ -3700,11 +4045,14 @@ window.MACRO_DATA = {
    "label": "rose_sense",
    "value": "rose_sense",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
    "supported_fields": [
     "rose"
+   ],
+   "unused_settings": [
+    "size",
+    "width",
+    "alignment",
+    "repetitions"
    ]
   },
   {
@@ -3712,71 +4060,88 @@ window.MACRO_DATA = {
    "label": "skillet",
    "value": "skillet",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "width",
+    "alignment",
+    "repetitions",
+    "invert_lr",
+    "invert_fb"
+   ]
   },
   {
    "name": "slimline",
    "label": "slimline",
    "value": "slimline",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions",
+    "invert_fb"
+   ]
   },
   {
    "name": "snake",
    "label": "snake",
    "value": "snake",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   },
   {
    "name": "spiral",
    "label": "spiral",
    "value": "spiral",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   },
   {
    "name": "squares",
    "label": "squares",
    "value": "squares",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   },
   {
    "name": "stationary",
    "label": "stationary",
    "value": "stationary",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "size",
+    "width",
+    "alignment",
+    "repetitions",
+    "invert_lr",
+    "invert_fb"
+   ]
   },
   {
    "name": "strabry_sense",
    "label": "strabry_sense",
    "value": "strabry_sense",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
    "supported_fields": [
     "strawberry"
+   ],
+   "unused_settings": [
+    "size",
+    "width",
+    "alignment",
+    "repetitions"
    ]
   },
   {
@@ -3784,33 +4149,40 @@ window.MACRO_DATA = {
    "label": "supercat",
    "value": "supercat",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   },
   {
    "name": "tad_surge_outer",
    "label": "tad_surge_outer",
    "value": "tad_surge_outer",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "size",
+    "width",
+    "alignment",
+    "repetitions",
+    "invert_lr",
+    "invert_fb"
+   ]
   },
   {
    "name": "target_sense",
    "label": "target_sense",
    "value": "target_sense",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
    "supported_fields": [
     "pepper",
     "rose",
     "strawberry"
+   ],
+   "unused_settings": [
+    "alignment",
+    "repetitions"
    ]
   },
   {
@@ -3818,10 +4190,11 @@ window.MACRO_DATA = {
    "label": "xsnake",
    "value": "xsnake",
    "type": "py",
-   "ai_backed": false,
-   "requires_models": false,
-   "description": "",
-   "supported_fields": null
+   "supported_fields": null,
+   "unused_settings": [
+    "alignment",
+    "repetitions"
+   ]
   }
  ],
  "questObjectives": [
@@ -3837,6 +4210,14 @@ window.MACRO_DATA = {
    ]
   },
   {
+   "value": "fieldtoken_hub",
+   "label": "Collect Honey Tokens in the Hub Field",
+   "field": "hive hub",
+   "fields": [
+    "hive hub"
+   ]
+  },
+  {
    "value": "fieldtoken_strawberry",
    "label": "Collect Strawberry Tokens",
    "field": null,
@@ -3845,6 +4226,14 @@ window.MACRO_DATA = {
     "strawberry",
     "rose",
     "pepper"
+   ]
+  },
+  {
+   "value": "fieldtoken_sunflowerseed",
+   "label": "Collect Sunflower Seeds",
+   "field": "sunflower",
+   "fields": [
+    "sunflower"
    ]
   },
   {
@@ -4096,8 +4485,40 @@ window.MACRO_DATA = {
    ]
   },
   {
+   "value": "gatherpetal_any",
+   "label": "Catch Bloom Petals",
+   "field": null,
+   "fields": [
+    "sunflower",
+    "dandelion",
+    "mushroom",
+    "blue flower",
+    "clover",
+    "strawberry",
+    "spider",
+    "bamboo",
+    "pineapple",
+    "stump",
+    "cactus",
+    "pumpkin",
+    "pine tree",
+    "rose",
+    "mountain top",
+    "pepper",
+    "coconut"
+   ]
+  },
+  {
    "value": "gatherpetal_bamboo",
    "label": "Bloom Petals in Bamboo",
+   "field": "bamboo",
+   "fields": [
+    "bamboo"
+   ]
+  },
+  {
+   "value": "gatherpetal_blue",
+   "label": "Catch Blue Bloom Petals",
    "field": "bamboo",
    "fields": [
     "bamboo"
@@ -4109,6 +4530,14 @@ window.MACRO_DATA = {
    "field": "clover",
    "fields": [
     "clover"
+   ]
+  },
+  {
+   "value": "gatherpetal_cyan",
+   "label": "Catch Cyan Bloom Petals",
+   "field": "bamboo",
+   "fields": [
+    "bamboo"
    ]
   },
   {
@@ -4160,6 +4589,22 @@ window.MACRO_DATA = {
    ]
   },
   {
+   "value": "gatherpetal_white",
+   "label": "Catch White Bloom Petals",
+   "field": "spider",
+   "fields": [
+    "spider"
+   ]
+  },
+  {
+   "value": "gatherpetal_yellow",
+   "label": "Catch Yellow Bloom Petals",
+   "field": "sunflower",
+   "fields": [
+    "sunflower"
+   ]
+  },
+  {
    "value": "pollen_any",
    "label": "Collect Any Pollen",
    "field": null,
@@ -4192,6 +4637,54 @@ window.MACRO_DATA = {
     "bamboo",
     "pine tree",
     "stump"
+   ]
+  },
+  {
+   "value": "pollen_conversion",
+   "label": "Complete Honey Conversion Links",
+   "field": null,
+   "fields": [
+    "sunflower",
+    "dandelion",
+    "mushroom",
+    "blue flower",
+    "clover",
+    "strawberry",
+    "spider",
+    "bamboo",
+    "pineapple",
+    "stump",
+    "cactus",
+    "pumpkin",
+    "pine tree",
+    "rose",
+    "mountain top",
+    "pepper",
+    "coconut"
+   ]
+  },
+  {
+   "value": "pollen_honey",
+   "label": "Make Honey",
+   "field": null,
+   "fields": [
+    "sunflower",
+    "dandelion",
+    "mushroom",
+    "blue flower",
+    "clover",
+    "strawberry",
+    "spider",
+    "bamboo",
+    "pineapple",
+    "stump",
+    "cactus",
+    "pumpkin",
+    "pine tree",
+    "rose",
+    "mountain top",
+    "pepper",
+    "coconut"
    ]
   },
   {
@@ -4298,6 +4791,30 @@ window.MACRO_DATA = {
    ]
   },
   {
+   "value": "token_ability",
+   "label": "Collect Ability Tokens",
+   "field": null,
+   "fields": [
+    "sunflower",
+    "dandelion",
+    "mushroom",
+    "blue flower",
+    "clover",
+    "strawberry",
+    "spider",
+    "bamboo",
+    "pineapple",
+    "stump",
+    "cactus",
+    "pumpkin",
+    "pine tree",
+    "rose",
+    "mountain top",
+    "pepper",
+    "coconut"
+   ]
+  },
+  {
    "value": "token_blueability",
    "label": "Collect Blue Ability Tokens",
    "field": null,
@@ -4355,6 +4872,30 @@ window.MACRO_DATA = {
    ]
   },
   {
+   "value": "token_inspire",
+   "label": "Collect Inspire Tokens",
+   "field": null,
+   "fields": [
+    "sunflower",
+    "dandelion",
+    "mushroom",
+    "blue flower",
+    "clover",
+    "strawberry",
+    "spider",
+    "bamboo",
+    "pineapple",
+    "stump",
+    "cactus",
+    "pumpkin",
+    "pine tree",
+    "rose",
+    "mountain top",
+    "pepper",
+    "coconut"
+   ]
+  },
+  {
    "value": "token_rage",
    "label": "Collect Rage Tokens",
    "field": null,
@@ -4385,6 +4926,54 @@ window.MACRO_DATA = {
     "strawberry",
     "rose",
     "pepper"
+   ]
+  },
+  {
+   "value": "token_snowflake",
+   "label": "Collect Snowflake Tokens",
+   "field": null,
+   "fields": [
+    "sunflower",
+    "dandelion",
+    "mushroom",
+    "blue flower",
+    "clover",
+    "strawberry",
+    "spider",
+    "bamboo",
+    "pineapple",
+    "stump",
+    "cactus",
+    "pumpkin",
+    "pine tree",
+    "rose",
+    "mountain top",
+    "pepper",
+    "coconut"
+   ]
+  },
+  {
+   "value": "token_treat",
+   "label": "Collect Treat Tokens",
+   "field": null,
+   "fields": [
+    "sunflower",
+    "dandelion",
+    "mushroom",
+    "blue flower",
+    "clover",
+    "strawberry",
+    "spider",
+    "bamboo",
+    "pineapple",
+    "stump",
+    "cactus",
+    "pumpkin",
+    "pine tree",
+    "rose",
+    "mountain top",
+    "pepper",
+    "coconut"
    ]
   },
   {
@@ -4529,6 +5118,26 @@ window.MACRO_DATA = {
    "goo": false,
    "goo_interval": 3
   },
+  "fieldtoken_hub": {
+   "field": "hive hub",
+   "pattern": "hive_hub",
+   "mins": "2",
+   "backpack": "95",
+   "return": "rejoin",
+   "size": "m",
+   "width": "4",
+   "invert_lr": true,
+   "invert_fb": false,
+   "shift_lock": false,
+   "field_drift_compensation": false,
+   "turn": "none",
+   "turn_times": "4",
+   "use_whirlwig_fallback": false,
+   "start_location": "center",
+   "distance": "1",
+   "goo": false,
+   "goo_interval": "3"
+  },
   "fieldtoken_strawberry": {
    "field": "rose",
    "pattern": "supercat",
@@ -4546,6 +5155,26 @@ window.MACRO_DATA = {
    "use_whirlwig_fallback": false,
    "start_location": "lower right",
    "distance": 10,
+   "goo": false,
+   "goo_interval": 3
+  },
+  "fieldtoken_sunflowerseed": {
+   "field": "sunflower",
+   "pattern": "cornerxe_lol",
+   "mins": 8,
+   "backpack": 95,
+   "return": "walk",
+   "size": "m",
+   "width": 4,
+   "invert_lr": true,
+   "invert_fb": false,
+   "shift_lock": false,
+   "field_drift_compensation": false,
+   "turn": "none",
+   "turn_times": 2,
+   "use_whirlwig_fallback": false,
+   "start_location": "upper left",
+   "distance": 4,
    "goo": false,
    "goo_interval": 3
   },
@@ -5169,7 +5798,47 @@ window.MACRO_DATA = {
    "goo": true,
    "goo_interval": 3
   },
+  "gatherpetal_any": {
+   "field": "pine tree",
+   "pattern": "blooms_ai",
+   "mins": 10,
+   "backpack": 95,
+   "return": "walk",
+   "size": "m",
+   "width": 5,
+   "invert_lr": false,
+   "invert_fb": false,
+   "shift_lock": false,
+   "field_drift_compensation": true,
+   "turn": "none",
+   "turn_times": 4,
+   "use_whirlwig_fallback": false,
+   "start_location": "center",
+   "distance": 1,
+   "goo": false,
+   "goo_interval": 3
+  },
   "gatherpetal_bamboo": {
+   "field": "bamboo",
+   "pattern": "blooms_ai",
+   "mins": 8,
+   "backpack": 95,
+   "return": "walk",
+   "size": "m",
+   "width": 5,
+   "invert_lr": false,
+   "invert_fb": false,
+   "shift_lock": false,
+   "field_drift_compensation": true,
+   "turn": "none",
+   "turn_times": 2,
+   "use_whirlwig_fallback": false,
+   "start_location": "center",
+   "distance": 1,
+   "goo": false,
+   "goo_interval": 3
+  },
+  "gatherpetal_blue": {
    "field": "bamboo",
    "pattern": "blooms_ai",
    "mins": 8,
@@ -5203,6 +5872,26 @@ window.MACRO_DATA = {
    "field_drift_compensation": true,
    "turn": "none",
    "turn_times": 1,
+   "use_whirlwig_fallback": false,
+   "start_location": "center",
+   "distance": 1,
+   "goo": false,
+   "goo_interval": 3
+  },
+  "gatherpetal_cyan": {
+   "field": "bamboo",
+   "pattern": "blooms_ai",
+   "mins": 8,
+   "backpack": 95,
+   "return": "walk",
+   "size": "m",
+   "width": 5,
+   "invert_lr": false,
+   "invert_fb": false,
+   "shift_lock": false,
+   "field_drift_compensation": true,
+   "turn": "none",
+   "turn_times": 2,
    "use_whirlwig_fallback": false,
    "start_location": "center",
    "distance": 1,
@@ -5329,6 +6018,46 @@ window.MACRO_DATA = {
    "goo": false,
    "goo_interval": 3
   },
+  "gatherpetal_white": {
+   "field": "spider",
+   "pattern": "blooms_ai",
+   "mins": 8,
+   "backpack": 95,
+   "return": "walk",
+   "size": "m",
+   "width": 5,
+   "invert_lr": false,
+   "invert_fb": false,
+   "shift_lock": false,
+   "field_drift_compensation": true,
+   "turn": "none",
+   "turn_times": 1,
+   "use_whirlwig_fallback": false,
+   "start_location": "center",
+   "distance": 1,
+   "goo": false,
+   "goo_interval": 3
+  },
+  "gatherpetal_yellow": {
+   "field": "sunflower",
+   "pattern": "blooms_ai",
+   "mins": 8,
+   "backpack": 95,
+   "return": "walk",
+   "size": "m",
+   "width": 5,
+   "invert_lr": false,
+   "invert_fb": false,
+   "shift_lock": false,
+   "field_drift_compensation": true,
+   "turn": "none",
+   "turn_times": 2,
+   "use_whirlwig_fallback": false,
+   "start_location": "center",
+   "distance": 1,
+   "goo": false,
+   "goo_interval": 3
+  },
   "pollen_any": {
    "field": "pine tree",
    "pattern": "skillet",
@@ -5350,6 +6079,46 @@ window.MACRO_DATA = {
    "goo_interval": 3
   },
   "pollen_blue": {
+   "field": "pine tree",
+   "pattern": "skillet",
+   "mins": 10,
+   "backpack": 95,
+   "return": "walk",
+   "size": "m",
+   "width": 1,
+   "invert_lr": false,
+   "invert_fb": false,
+   "shift_lock": true,
+   "field_drift_compensation": false,
+   "turn": "left",
+   "turn_times": 4,
+   "use_whirlwig_fallback": false,
+   "start_location": "upper left",
+   "distance": 8,
+   "goo": false,
+   "goo_interval": 3
+  },
+  "pollen_conversion": {
+   "field": "pine tree",
+   "pattern": "skillet",
+   "mins": 10,
+   "backpack": 95,
+   "return": "walk",
+   "size": "m",
+   "width": 1,
+   "invert_lr": false,
+   "invert_fb": false,
+   "shift_lock": true,
+   "field_drift_compensation": false,
+   "turn": "left",
+   "turn_times": 4,
+   "use_whirlwig_fallback": false,
+   "start_location": "upper left",
+   "distance": 8,
+   "goo": false,
+   "goo_interval": 3
+  },
+  "pollen_honey": {
    "field": "pine tree",
    "pattern": "skillet",
    "mins": 10,
@@ -5489,6 +6258,26 @@ window.MACRO_DATA = {
    "goo": true,
    "goo_interval": 3
   },
+  "token_ability": {
+   "field": "pine tree",
+   "pattern": "skillet",
+   "mins": 10,
+   "backpack": 95,
+   "return": "walk",
+   "size": "m",
+   "width": 1,
+   "invert_lr": false,
+   "invert_fb": false,
+   "shift_lock": true,
+   "field_drift_compensation": false,
+   "turn": "left",
+   "turn_times": 4,
+   "use_whirlwig_fallback": false,
+   "start_location": "upper left",
+   "distance": 8,
+   "goo": false,
+   "goo_interval": 3
+  },
   "token_blueability": {
    "field": "pine tree",
    "pattern": "skillet",
@@ -5569,6 +6358,26 @@ window.MACRO_DATA = {
    "goo": false,
    "goo_interval": 3
   },
+  "token_inspire": {
+   "field": "pine tree",
+   "pattern": "skillet",
+   "mins": 10,
+   "backpack": 95,
+   "return": "walk",
+   "size": "m",
+   "width": 1,
+   "invert_lr": false,
+   "invert_fb": false,
+   "shift_lock": true,
+   "field_drift_compensation": false,
+   "turn": "left",
+   "turn_times": 4,
+   "use_whirlwig_fallback": false,
+   "start_location": "upper left",
+   "distance": 8,
+   "goo": false,
+   "goo_interval": 3
+  },
   "token_rage": {
    "field": "ant challenge",
    "pattern": "supercat",
@@ -5626,6 +6435,46 @@ window.MACRO_DATA = {
    "use_whirlwig_fallback": false,
    "start_location": "lower right",
    "distance": 10,
+   "goo": false,
+   "goo_interval": 3
+  },
+  "token_snowflake": {
+   "field": "pine tree",
+   "pattern": "skillet",
+   "mins": 10,
+   "backpack": 95,
+   "return": "walk",
+   "size": "m",
+   "width": 1,
+   "invert_lr": false,
+   "invert_fb": false,
+   "shift_lock": true,
+   "field_drift_compensation": false,
+   "turn": "left",
+   "turn_times": 4,
+   "use_whirlwig_fallback": false,
+   "start_location": "upper left",
+   "distance": 8,
+   "goo": false,
+   "goo_interval": 3
+  },
+  "token_treat": {
+   "field": "pine tree",
+   "pattern": "skillet",
+   "mins": 10,
+   "backpack": 95,
+   "return": "walk",
+   "size": "m",
+   "width": 1,
+   "invert_lr": false,
+   "invert_fb": false,
+   "shift_lock": true,
+   "field_drift_compensation": false,
+   "turn": "left",
+   "turn_times": 4,
+   "use_whirlwig_fallback": false,
+   "start_location": "upper left",
+   "distance": 8,
    "goo": false,
    "goo_interval": 3
   },
@@ -6162,6 +7011,355 @@ window.MACRO_DATA = {
    "x2 Convert Speed Voucher"
   ]
  },
+ "beesmasOn": true,
+ "dropCooldowns": [
+  {
+   "id": "candy_glue_datetime",
+   "setting": "planter_bonus_loot",
+   "planter": "candy",
+   "fields": [
+    "stump",
+    "stump",
+    "stump"
+   ],
+   "drop": "Glue",
+   "days": 7,
+   "left": 0
+  },
+  {
+   "id": "heat_treated_loaded",
+   "setting": "planter_bonus_loot",
+   "planter": "heat-treated",
+   "fields": [
+    "mushroom"
+   ],
+   "drop": "Loaded Dice",
+   "days": 1,
+   "left": 0
+  },
+  {
+   "id": "heat_treated_red_extract_datetime",
+   "setting": "planter_bonus_loot",
+   "planter": "heat-treated",
+   "fields": [
+    "mushroom",
+    "strawberry",
+    "rose",
+    "pepper"
+   ],
+   "drop": "Red Extract",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "heat_treated_enzymes_datetime",
+   "setting": "planter_bonus_loot",
+   "planter": "heat-treated",
+   "fields": [
+    "pineapple",
+    "pineapple",
+    "pineapple"
+   ],
+   "drop": "Enzymes",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "hydroponic_loaded",
+   "setting": "planter_bonus_loot",
+   "planter": "hydroponic",
+   "fields": [
+    "blue flower"
+   ],
+   "drop": "Loaded Dice",
+   "days": 1,
+   "left": 0
+  },
+  {
+   "id": "hydroponic_blue_extract_datetime",
+   "setting": "planter_bonus_loot",
+   "planter": "hydroponic",
+   "fields": [
+    "blue flower",
+    "bamboo",
+    "pine tree",
+    "stump"
+   ],
+   "drop": "Blue Extract",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "hydroponic_oil_datetime",
+   "setting": "planter_bonus_loot",
+   "planter": "hydroponic",
+   "fields": [
+    "sunflower",
+    "sunflower",
+    "sunflower"
+   ],
+   "drop": "Oil",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "pesticide_bitters1",
+   "setting": "planter_bonus_loot",
+   "planter": "pesticide",
+   "fields": [
+    "strawberry"
+   ],
+   "drop": "Bitterberries",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "pesticide_neons_datetime",
+   "setting": "planter_bonus_loot",
+   "planter": "pesticide",
+   "fields": [
+    "stump",
+    "mountain top",
+    "coconut"
+   ],
+   "drop": "Neonberries",
+   "days": 7,
+   "left": 0
+  },
+  {
+   "id": "planter_of_plenty_super",
+   "setting": "planter_bonus_loot",
+   "planter": "planter_of_plenty",
+   "fields": [
+    "bamboo"
+   ],
+   "drop": "Super Smoothie",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "red_clay_stingers_datetime",
+   "setting": "planter_bonus_loot",
+   "planter": "red_clay",
+   "fields": [
+    "clover",
+    "spider",
+    "cactus"
+   ],
+   "drop": "Stingers",
+   "days": 14,
+   "left": 0
+  },
+  {
+   "id": "tacky_loaded",
+   "setting": "planter_bonus_loot",
+   "planter": "tacky",
+   "fields": [
+    "mountain top"
+   ],
+   "drop": "Loaded Dice",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "blue_clay_caustic",
+   "setting": "planter_monthly_waxes",
+   "planter": "blue_clay",
+   "fields": [
+    "clover"
+   ],
+   "drop": "Caustic Wax",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "blue_clay_swirl",
+   "setting": "planter_monthly_waxes",
+   "planter": "blue_clay",
+   "fields": [
+    "spider"
+   ],
+   "drop": "Swirled Wax",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "candy_caustic",
+   "setting": "planter_monthly_waxes",
+   "planter": "candy",
+   "fields": [
+    "mountain top"
+   ],
+   "drop": "Caustic Wax",
+   "days": 36,
+   "left": 0
+  },
+  {
+   "id": "candy_swirl",
+   "setting": "planter_monthly_waxes",
+   "planter": "candy",
+   "fields": [
+    "cactus"
+   ],
+   "drop": "Swirled Wax",
+   "days": 36,
+   "left": 0
+  },
+  {
+   "id": "heat_treated_caustic",
+   "setting": "planter_monthly_waxes",
+   "planter": "heat-treated",
+   "fields": [
+    "coconut"
+   ],
+   "drop": "Caustic Wax",
+   "days": 36,
+   "left": 0
+  },
+  {
+   "id": "heat_treated_swirl",
+   "setting": "planter_monthly_waxes",
+   "planter": "heat-treated",
+   "fields": [
+    "blue flower"
+   ],
+   "drop": "Swirled Wax",
+   "days": 36,
+   "left": 0
+  },
+  {
+   "id": "hydroponic_caustic",
+   "setting": "planter_monthly_waxes",
+   "planter": "hydroponic",
+   "fields": [
+    "coconut"
+   ],
+   "drop": "Caustic Wax",
+   "days": 36,
+   "left": 0
+  },
+  {
+   "id": "hydroponic_swirl",
+   "setting": "planter_monthly_waxes",
+   "planter": "hydroponic",
+   "fields": [
+    "mushroom"
+   ],
+   "drop": "Swirled Wax",
+   "days": 36,
+   "left": 0
+  },
+  {
+   "id": "pesticide_swirl",
+   "setting": "planter_monthly_waxes",
+   "planter": "pesticide",
+   "fields": [
+    "strawberry"
+   ],
+   "drop": "Swirled Wax",
+   "days": 36,
+   "left": 0
+  },
+  {
+   "id": "petal_caustic",
+   "setting": "planter_monthly_waxes",
+   "planter": "petal",
+   "fields": [
+    "dandelion"
+   ],
+   "drop": "Caustic Wax",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "petal_swirl",
+   "setting": "planter_monthly_waxes",
+   "planter": "petal",
+   "fields": [
+    "strawberry"
+   ],
+   "drop": "Swirled Wax",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "plastic_caustic",
+   "setting": "planter_monthly_waxes",
+   "planter": "plastic",
+   "fields": [
+    "rose"
+   ],
+   "drop": "Caustic Wax",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "plastic_swirl",
+   "setting": "planter_monthly_waxes",
+   "planter": "plastic",
+   "fields": [
+    "coconut"
+   ],
+   "drop": "Swirled Wax",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "red_clay_caustic",
+   "setting": "planter_monthly_waxes",
+   "planter": "red_clay",
+   "fields": [
+    "clover"
+   ],
+   "drop": "Caustic Wax",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "red_clay_swirl1",
+   "setting": "planter_monthly_waxes",
+   "planter": "red_clay",
+   "fields": [
+    "sunflower"
+   ],
+   "drop": "Swirled Wax",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "red_clay_swirl2",
+   "setting": "planter_monthly_waxes",
+   "planter": "red_clay",
+   "fields": [
+    "pine tree"
+   ],
+   "drop": "Swirled Wax",
+   "days": 7,
+   "left": 0
+  },
+  {
+   "id": "tacky_caustic",
+   "setting": "planter_monthly_waxes",
+   "planter": "tacky",
+   "fields": [
+    "bamboo"
+   ],
+   "drop": "Caustic Wax",
+   "days": 31,
+   "left": 0
+  },
+  {
+   "id": "tacky_swirl",
+   "setting": "planter_monthly_waxes",
+   "planter": "tacky",
+   "fields": [
+    "pumpkin"
+   ],
+   "drop": "Swirled Wax",
+   "days": 31,
+   "left": 0
+  }
+ ],
  "planterDrops": [
   {
    "id": "caustic_wax",
